@@ -1,8 +1,8 @@
 // Дуу: эффектүүдийг Web Audio-оор кодоор үүсгэнэ (файлгүй); ая — өөрсдийн зохиосон assets/music/lab-aya.mp3.
 // Сонголт (эффект/ая асаалттай эсэх) зөвхөн энэ төхөөрөмжид хадгалагдана.
-const SKEY = 'lab6-duu-v1';
+const SKEY = 'lab6-duu-v2';   // v2: ая анхдагчаар асаалттай
 const LOOP = 40;                       // аяны давталтын урт, секунд (lab-aya.mp3)
-const pref = { sfx: true, music: false };
+const pref = { sfx: true, music: true };
 try { Object.assign(pref, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch (e) { /* хадгалах сан хаалттай */ }
 const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(pref)); } catch (e) { /* алгасна */ } };
 
@@ -106,13 +106,15 @@ export function scraper() {
   };
 }
 
-// ── ая ──
-let musicBuf = null, musicSrc = null, loading = null;
-function loadMusic(c) {
-  if (musicBuf) return Promise.resolve(musicBuf);
-  if (!loading) loading = fetch('assets/music/lab-aya.mp3').then(r => r.arrayBuffer())
-    .then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej))).then(buf => (musicBuf = buf));
-  return loading;
+// ── ая: сэдэв бүр өөрийн аятай (нүүр — лаборатори, физик, хими), хуудас солиход зөөлөн солигдоно ──
+const TRACKS = { lab: 'assets/music/lab-aya.mp3', fizik: 'assets/music/fizik-aya.mp3', himi: 'assets/music/himi-aya.mp3' };
+const bufs = {}, loads = {};
+let want = 'lab', playing = null;            // playing = { name, src, gain }
+function loadTrack(c, name) {
+  if (bufs[name]) return Promise.resolve(bufs[name]);
+  if (!loads[name]) loads[name] = fetch(TRACKS[name]).then(r => r.arrayBuffer())
+    .then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej))).then(buf => (bufs[name] = buf));
+  return loads[name];
 }
 // mp3-ийн эхэнд кодлогч чимээгүй хэсэг нэмдэг — давталт тасрахгүйн тулд жинхэнэ эхлэлийг олно.
 function firstSound(buf) {
@@ -120,28 +122,36 @@ function firstSound(buf) {
   for (let i = 0; i < n; i++) if (Math.abs(d[i]) > 1e-4) return i / buf.sampleRate;
   return 0;
 }
-export async function setMusic(on) {
-  pref.music = on; save();
+function fadeOut(p, sec = 1) {
+  if (!p) return;
+  try { p.gain.gain.cancelScheduledValues(ctx.currentTime); p.gain.gain.setTargetAtTime(0, ctx.currentTime, sec / 3); p.src.stop(ctx.currentTime + sec + 0.3); } catch (e) { /* зогссон */ }
+}
+async function play() {
   const c = ac(); if (!c) return;
-  if (!on) {
-    if (musicSrc) {
-      musicBus.gain.setTargetAtTime(0, c.currentTime, 0.3);
-      const old = musicSrc; musicSrc = null;
-      setTimeout(() => { try { old.stop(); } catch (e) { /* зогссон */ } }, 1500);
-    }
-    return;
-  }
+  const name = want;
+  if (playing && playing.name === name) return;
   try {
-    const buf = await loadMusic(c);
-    if (!pref.music || musicSrc) return;
-    const s = c.createBufferSource(), off = firstSound(buf);
+    const buf = await loadTrack(c, name);
+    if (!pref.music || want !== name || (playing && playing.name === name)) return;
+    fadeOut(playing);
+    const s = c.createBufferSource(), g = c.createGain(), off = firstSound(buf);
     s.buffer = buf; s.loop = true; s.loopStart = off; s.loopEnd = Math.min(buf.duration, off + LOOP);
-    s.connect(musicBus); s.start(c.currentTime + 0.05, off);
-    musicSrc = s;
-    musicBus.gain.cancelScheduledValues(c.currentTime);
-    musicBus.gain.setValueAtTime(0, c.currentTime);
-    musicBus.gain.linearRampToValueAtTime(0.3, c.currentTime + 1.5);
+    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 1.2);
+    s.connect(g); g.connect(musicBus); s.start(c.currentTime + 0.05, off);
+    musicBus.gain.setTargetAtTime(0.3, c.currentTime, 0.2);
+    playing = { name, src: s, gain: g };
   } catch (e) { console.warn('Ая ачаалсангүй', e); }
+}
+export function setMusic(on) {
+  pref.music = on; save();
+  if (on) { play(); return; }
+  fadeOut(playing, 1.2); playing = null;
+}
+// Хуудас солигдоход дуудна: 'lab' | 'fizik' | 'himi'.
+export function setTrack(name) {
+  if (!TRACKS[name]) name = 'lab';
+  want = name;
+  if (pref.music && ctx && ctx.state !== 'closed' && unlocked) play();
 }
 export function setSfx(on) { pref.sfx = on; save(); }
 export const prefs = () => ({ ...pref });
@@ -152,5 +162,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) ctx.suspend().catch(() => {});
   else ctx.resume().catch(() => {});
 });
-// Хөтөч эхний товшилтоос өмнө дуу тоглуулахыг хориглодог — өмнө нь ая асаасан бол эхний товшилтоор эхэлнэ.
-window.addEventListener('pointerdown', () => { if (pref.music && !musicSrc) setMusic(true); }, { once: true });
+// Хөтөч эхний товшилтоос өмнө дуу тоглуулахыг хориглодог — ая асаалттай бол эхний товшилтоор эхэлнэ.
+let unlocked = false;
+window.addEventListener('pointerdown', () => { unlocked = true; if (pref.music) play(); }, { once: true });
+window.addEventListener('keydown', () => { unlocked = true; if (pref.music) play(); }, { once: true });

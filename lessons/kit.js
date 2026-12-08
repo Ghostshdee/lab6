@@ -30,7 +30,9 @@ export function makeStage(el, opt = {}) {
   camera.position.set(...pos);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(...target);
-  controls.enableDamping = true;
+  // «Хөдөлгөөн багасгах» тохиргоотой үед камер зөөлөн гулсахгүй, шууд зогсоно.
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  controls.enableDamping = !reduced;
   controls.enablePan = false;
   controls.minDistance = minDist;
   controls.maxDistance = maxDist;
@@ -88,7 +90,7 @@ export function makeStage(el, opt = {}) {
     },
     // Камер ба төвийг хамт x тэнхлэгээр зөөнө (биетийг дагах).
     follow(x, dt, k = 2) {
-      const dx = (x - controls.target.x) * Math.min(1, dt * k);
+      const dx = (x - controls.target.x) * (reduced ? 1 : Math.min(1, dt * k));
       controls.target.x += dx;
       camera.position.x += dx;
     },

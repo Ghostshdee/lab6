@@ -1,6 +1,7 @@
 // Лаборатори 6 — 6-р ангийн физик, химийн 3D хичээл. Нэг хуудас, framework-гүй.
 // Ахиц зөвхөн энэ төхөөрөмжид (localStorage); утас ↔ компьютер хооронд холбоосоор шилжинэ.
 import { SUBJECTS, CATALOG, findLesson } from './lessons/catalog.js';
+import { sfx, scraper, setSfx, setMusic, prefs } from './sound.js';
 
 const KEY = 'lab6-ahits-v1';
 const NEED = 3;                                  // түвшин бүрд од авах зөв бодлогын тоо
@@ -154,11 +155,20 @@ function importFromLink(code) {
 }
 
 /* ── нийтлэг хэсэг ── */
+function soundButtons() {
+  const p = prefs();
+  const s = el('button', { class: 'btn ghost sm icon', type: 'button', 'aria-pressed': String(p.sfx), 'aria-label': 'Дууны эффект', title: 'Дууны эффект' }, p.sfx ? '🔊' : '🔇');
+  s.addEventListener('click', () => { const on = !prefs().sfx; setSfx(on); s.textContent = on ? '🔊' : '🔇'; s.setAttribute('aria-pressed', String(on)); if (on) sfx.pop(); });
+  const m = el('button', { class: 'btn ghost sm icon' + (p.music ? ' on' : ''), type: 'button', 'aria-pressed': String(p.music), 'aria-label': 'Хөгжим', title: 'Хөгжим' }, '🎵');
+  m.addEventListener('click', () => { const on = !prefs().music; setMusic(on); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); });
+  return [s, m];
+}
 function topbar() {
   return el('header', { class: 'topbar' },
-    el('a', { class: 'brand', href: '#/' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '🔬'), el('span', null, 'Лаборатори 6')),
+    el('a', { class: 'brand', href: '#/' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '🔬'), el('span', { class: 'brand-t' }, 'Лаборатори 6')),
     el('nav', { class: 'top-actions', 'aria-label': 'Үндсэн цэс' },
-      el('button', { class: 'btn ghost sm', type: 'button', onclick: openTransfer }, '⇄ Ахиц', el('span', { class: 'wide-only' }, ' шилжүүлэх')),
+      ...soundButtons(),
+      el('button', { class: 'btn ghost sm', type: 'button', onclick: openTransfer }, '⇄', el('span', { class: 'wide-only' }, ' Ахиц шилжүүлэх')),
       el('a', { class: 'btn ghost sm', href: '#/ehtseg-eh' }, '👪', el('span', { class: 'wide-only' }, ' Эцэг эхэд'))));
 }
 function setScreen(title) {
@@ -182,7 +192,8 @@ function renderHome() {
         el('div', { class: 'hero-stats' },
           el('div', { class: 'stat' }, el('b', null, String(total)), el('span', null, ` / ${max} од`)),
           el('div', { class: 'stat' }, el('b', null, String(ready)), el('span', null, ` / ${CATALOG.length} сэдэв бэлэн`)))),
-      aav('hello', today ? `За сайн уу, залуу минь! Өнөөдөр **«${today.title}»**-өөс эхэлье.` : 'За сайн уу, залуу минь! Сэдвээ сонгоорой.', 'hero-aav')),
+      // Сэдвийн нэр өөрчлөгддөг тул дагавар залгахгүй (жишээ нь «шинж»-ээс / «хөдөлгөөн»-өөс зөрнө).
+      aav('hello', today ? `За сайн уу, залуу минь! Өнөөдрийн сэдэв: **«${today.title}»**. Хамт эхэлье!` : 'За сайн уу, залуу минь! Сэдвээ сонгоорой.', 'hero-aav')),
     today ? el('a', { class: `today-card ${today.theme}`, href: `#/${today.id}` },
       el('span', { class: 'today-tag' }, 'Өнөөдөр'),
       el('span', { class: 'today-title' }, today.title),
@@ -283,8 +294,8 @@ function mountLab(L) {
   const sec = document.getElementById('sec-lab');
   if (!sec) return;
   const stage = sec.querySelector('.stage'), overlay = sec.querySelector('.stage-ui'), panel = sec.querySelector('.lab-panel');
-  const touched = () => { const r = rec(L.id); if (!r.lab) { r.lab = true; mark(L.id); toast('★ 3D лабораторийн од авлаа!'); } };
-  try { disposeLab = L.lab.mount({ stage, overlay, panel, touched, fmt, R }); }
+  const touched = () => { const r = rec(L.id); if (!r.lab) { r.lab = true; mark(L.id); toast('★ 3D лабораторийн од авлаа!'); sfx.star(); } };
+  try { disposeLab = L.lab.mount({ stage, overlay, panel, touched, fmt, R, sfx, scraper }); }
   catch (e) {
     console.error(e);
     stage.replaceChildren(el('p', { class: 'nogl' }, '3D дэлгэц энэ төхөөрөмж дээр ажиллахгүй байна. Бусад хэсгийг ашиглаж болно.'));
@@ -390,6 +401,7 @@ function problemCard(L, it, level, onChange, onNext) {
       if (r.wrong[it.key]) r.fixed[it.key] = true;
       if (counts) r.lv[level] = (r.lv[level] || 0) + 1;
       const gained = counts && r.lv[level] === NEED;
+      sfx.ok(); if (gained) setTimeout(sfx.star, 260);
       mark(L.id);
       fill(fb, el('span', { class: 'good' }, counts ? '✓ Зөв!' : '✓ Зөв! (Од авахын тулд дараагийнхыг эхний оролдлогоор олоорой.)'),
         gained ? el('span', { class: 'gain' }, ` ★ ${LV_NAME[level]} түвшний од!`) : null);
@@ -397,6 +409,7 @@ function problemCard(L, it, level, onChange, onNext) {
       finish(); onChange();
     } else {
       tries++;
+      sfx.bad();
       if (btn) { btn.classList.add('bad'); btn.disabled = true; }
       r.wrong[it.key] = (r.wrong[it.key] || 0) + 1;
       delete r.fixed[it.key];
@@ -441,6 +454,7 @@ function quizSection(L) {
       answered = true;
       const ok = q.type === 'num' ? numOk(v, q.answer, q.tol) : v === q.answer;
       if (ok) score++; else wrong.push(i);
+      if (ok) sfx.ok(); else sfx.bad();
       if (btn) btn.classList.add(ok ? 'ok' : 'bad');
       body.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.textContent === q.answer) b.classList.add('ok'); });
       body.querySelectorAll('input').forEach(b => { b.disabled = true; });
@@ -469,6 +483,7 @@ function quizSection(L) {
     wrong.forEach(k => { const key = `q${k}`; r.wrong[key] = (r.wrong[key] || 0) + 1; delete r.fixed[key]; });
     L.quiz.forEach((_, k) => { if (!wrong.includes(k) && r.wrong[`q${k}`]) r.fixed[`q${k}`] = true; });
     mark(L.id);
+    if (score >= 4) sfx.fanfare();
     const n = L.quiz.length;
     const msg = score === n ? 'Төгс! Бүгдийг зөв хариуллаа 🎉 Аав нь чамаар бахархаж байна!' : score >= 4 ? 'Мундаг! Тестийн од авлаа ★' : 'Залуу минь, бага зэрэг давтаад дахин оролдоорой. Чи чадна!';
     sec.replaceChildren(el('h2', null, '✅ Шалгах тест'),
@@ -511,7 +526,10 @@ function summarySection(L) {
     el('div', { class: 'card-head' }, el('h2', null, '📋 Тойм'), el('button', { class: 'btn ghost sm no-print', type: 'button', onclick: () => window.print() }, '🖨 Хэвлэх')),
     el('ul', { class: 'sum-list' }, ...L.summary.map(s => el('li', null, rich(s)))),
     el('h3', null, 'Нэр томьёо'),
-    el('dl', { class: 'gloss' }, ...L.glossary.flatMap(([t, d]) => [el('dt', null, t), el('dd', null, d)])));
+    el('dl', { class: 'gloss' }, ...L.glossary.flatMap(([t, d]) => [el('dt', null, t), el('dd', null, d)])),
+    L.links && L.links.length ? el('div', { class: 'links no-print' }, el('h3', null, '🔗 Цааш судлах'),
+      el('ul', null, ...L.links.map(k => el('li', null, el('a', { href: k.url, target: '_blank', rel: 'noopener' }, k.title), k.note ? ` — ${k.note}` : ''))),
+      el('p', { class: 'muted small' }, 'Симуляц: PhET Interactive Simulations, University of Colorado Boulder (', el('a', { href: 'https://phet.colorado.edu/en/licensing', target: '_blank', rel: 'noopener' }, 'CC BY-NC'), '). Гадаад сайт шинэ цонхонд нээгдэнэ.')) : null);
 }
 
 /* ── эцэг эхэд ── */
@@ -548,4 +566,11 @@ function route() {
   renderHome();
 }
 window.addEventListener('hashchange', route);
+// Товч, карт дарахад жижиг «тик» (зөв/буруу шалгах товчинд өөрийн дуу бий).
+document.addEventListener('click', e => {
+  const b = e.target.closest('button, a.lesson-card, a.today-card, a.side-l, a.btn');
+  if (!b || b.disabled || b.classList.contains('choice') || b.classList.contains('icon')) return;
+  if (b.closest('.ans-row')) return;
+  sfx.click();
+}, true);
 route();

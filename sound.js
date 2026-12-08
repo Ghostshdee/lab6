@@ -1,0 +1,156 @@
+// Дуу: эффектүүдийг Web Audio-оор кодоор үүсгэнэ (файлгүй); ая — өөрсдийн зохиосон assets/music/lab-aya.mp3.
+// Сонголт (эффект/ая асаалттай эсэх) зөвхөн энэ төхөөрөмжид хадгалагдана.
+const SKEY = 'lab6-duu-v1';
+const LOOP = 40;                       // аяны давталтын урт, секунд (lab-aya.mp3)
+const pref = { sfx: true, music: false };
+try { Object.assign(pref, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch (e) { /* хадгалах сан хаалттай */ }
+const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(pref)); } catch (e) { /* алгасна */ } };
+
+let ctx = null, sfxBus = null, musicBus = null, noiseBuf = null;
+function ac() {
+  if (!ctx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    ctx = new C();
+    const comp = ctx.createDynamicsCompressor();
+    comp.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(comp);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(comp);
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+function noise(c) {
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+// Нэг аялгуу: давтамж f (f2 руу гулсаж болно), дуусах хүртэл бөхнө.
+function tone({ f = 440, f2 = 0, type = 'sine', t = 0, dur = 0.15, vol = 0.15, a = 0.004 }) {
+  if (!pref.sfx) return;
+  const c = ac(); if (!c) return;
+  const t0 = c.currentTime + t, o = c.createOscillator(), g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(sfxBus);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+// Шуугиан (шүүлтүүртэй): шүргэх, гулсах, салхи.
+function burst({ t = 0, dur = 0.2, vol = 0.12, freq = 1200, f2 = 0, q = 1, type = 'bandpass' }) {
+  if (!pref.sfx) return;
+  const c = ac(); if (!c) return;
+  const t0 = c.currentTime + t, s = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noise(c);
+  flt.type = type; flt.Q.value = q;
+  flt.frequency.setValueAtTime(freq, t0);
+  if (f2) flt.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(flt); flt.connect(g); g.connect(sfxBus);
+  s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.03);
+}
+
+export const sfx = {
+  click: () => tone({ f: 1250, f2: 900, type: 'triangle', dur: 0.045, vol: 0.06 }),
+  ok: () => { tone({ f: 784, type: 'triangle', dur: 0.16, vol: 0.14 }); tone({ f: 1175, t: 0.09, type: 'triangle', dur: 0.3, vol: 0.13 }); },
+  bad: () => tone({ f: 260, f2: 190, type: 'triangle', dur: 0.26, vol: 0.16 }),
+  star: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone({ f, t: i * 0.075, dur: 0.4, vol: 0.09 })),
+  fanfare: () => {
+    [523, 659, 784, 1047].forEach((f, i) => tone({ f, t: i * 0.11, dur: 0.22, vol: 0.11, type: 'triangle' }));
+    [523, 659, 784].forEach(f => tone({ f, t: 0.48, dur: 0.9, vol: 0.07, type: 'triangle' }));
+  },
+  pop: () => tone({ f: 520, f2: 1100, dur: 0.09, vol: 0.12 }),
+  whoosh: () => burst({ dur: 0.38, vol: 0.16, freq: 500, f2: 2600, q: 0.8 }),
+  thud: () => { tone({ f: 140, f2: 55, dur: 0.2, vol: 0.26 }); burst({ dur: 0.07, vol: 0.12, freq: 350, q: 0.7, type: 'lowpass' }); },
+  tick: () => tone({ f: 1800, dur: 0.025, vol: 0.035, type: 'square' }),
+  switch: () => { burst({ dur: 0.03, vol: 0.22, freq: 3200, q: 3 }); tone({ f: 2200, dur: 0.035, vol: 0.05, type: 'square' }); },
+  glass: () => { tone({ f: 2637, dur: 1.1, vol: 0.07 }); tone({ f: 3951, t: 0.005, dur: 0.8, vol: 0.045 }); tone({ f: 5274, t: 0.01, dur: 0.5, vol: 0.025 }); },
+  paper: () => burst({ dur: 0.18, vol: 0.1, freq: 3500, q: 0.6, type: 'highpass' }),
+  cloth: () => burst({ dur: 0.25, vol: 0.08, freq: 1400, q: 0.5 }),
+  knock: () => { tone({ f: 420, f2: 300, dur: 0.09, vol: 0.16, type: 'triangle' }); tone({ f: 420, f2: 300, t: 0.13, dur: 0.09, vol: 0.13, type: 'triangle' }); },
+  metal: () => [880, 1320, 2190].forEach((f, i) => tone({ f, dur: 0.6 - i * 0.15, vol: 0.05 })),
+  beep: (p = 0.5) => tone({ f: 500 + 900 * p, dur: 0.09, vol: 0.07 }),
+};
+
+// Тасралтгүй гулсах/шүргэх чимээ: set(хүч 0–0.3, давтамж, Q), stop().
+export function scraper() {
+  let s = null, flt = null, g = null;
+  return {
+    set(level, freq = 1500, q = 0.8) {
+      if (!pref.sfx) { this.stop(); return; }
+      const c = ac(); if (!c) return;
+      if (!s) {
+        s = c.createBufferSource(); s.buffer = noise(c); s.loop = true;
+        flt = c.createBiquadFilter(); flt.type = 'bandpass';
+        g = c.createGain(); g.gain.value = 0;
+        s.connect(flt); flt.connect(g); g.connect(sfxBus); s.start();
+      }
+      const now = c.currentTime;
+      flt.frequency.setTargetAtTime(freq, now, 0.05);
+      flt.Q.setTargetAtTime(q, now, 0.05);
+      g.gain.setTargetAtTime(Math.max(0, Math.min(0.3, level)), now, 0.04);
+    },
+    stop() {
+      if (!s) return;
+      try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); s.stop(ctx.currentTime + 0.2); } catch (e) { /* аль хэдийн зогссон */ }
+      s = flt = g = null;
+    },
+  };
+}
+
+// ── ая ──
+let musicBuf = null, musicSrc = null, loading = null;
+function loadMusic(c) {
+  if (musicBuf) return Promise.resolve(musicBuf);
+  if (!loading) loading = fetch('assets/music/lab-aya.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej))).then(buf => (musicBuf = buf));
+  return loading;
+}
+// mp3-ийн эхэнд кодлогч чимээгүй хэсэг нэмдэг — давталт тасрахгүйн тулд жинхэнэ эхлэлийг олно.
+function firstSound(buf) {
+  const d = buf.getChannelData(0), n = Math.min(d.length, buf.sampleRate);
+  for (let i = 0; i < n; i++) if (Math.abs(d[i]) > 1e-4) return i / buf.sampleRate;
+  return 0;
+}
+export async function setMusic(on) {
+  pref.music = on; save();
+  const c = ac(); if (!c) return;
+  if (!on) {
+    if (musicSrc) {
+      musicBus.gain.setTargetAtTime(0, c.currentTime, 0.3);
+      const old = musicSrc; musicSrc = null;
+      setTimeout(() => { try { old.stop(); } catch (e) { /* зогссон */ } }, 1500);
+    }
+    return;
+  }
+  try {
+    const buf = await loadMusic(c);
+    if (!pref.music || musicSrc) return;
+    const s = c.createBufferSource(), off = firstSound(buf);
+    s.buffer = buf; s.loop = true; s.loopStart = off; s.loopEnd = Math.min(buf.duration, off + LOOP);
+    s.connect(musicBus); s.start(c.currentTime + 0.05, off);
+    musicSrc = s;
+    musicBus.gain.cancelScheduledValues(c.currentTime);
+    musicBus.gain.setValueAtTime(0, c.currentTime);
+    musicBus.gain.linearRampToValueAtTime(0.3, c.currentTime + 1.5);
+  } catch (e) { console.warn('Ая ачаалсангүй', e); }
+}
+export function setSfx(on) { pref.sfx = on; save(); }
+export const prefs = () => ({ ...pref });
+
+// Утсан дээр хуудас нуугдахад дууг түр зогсооно.
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.hidden) ctx.suspend().catch(() => {});
+  else ctx.resume().catch(() => {});
+});
+// Хөтөч эхний товшилтоос өмнө дуу тоглуулахыг хориглодог — өмнө нь ая асаасан бол эхний товшилтоор эхэлнэ.
+window.addEventListener('pointerdown', () => { if (pref.music && !musicSrc) setMusic(true); }, { once: true });

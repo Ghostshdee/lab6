@@ -70,7 +70,11 @@ function crateMap() {
   });
 }
 
-function mount({ stage, overlay, panel, touched, fmt }) {
+function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
+  const scr = scraper();   // гулсах чимээ
+  // гадаргуу бүрийн чимээ: давтамж, Q, хүч (мөс исгэрнэ, элсэн цаас хоржигноно)
+  const SND = { ice: [5200, 0.5, 0.35], wood: [900, 1.2, 0.9], carpet: [420, 0.7, 0.6], sand: [2600, 0.4, 1] };
+  let wasMoving = false, lastV = 0;
   const S = makeStage(stage, { pos: [X0 * 0.75 + 0.3, 2.3, 4.6], target: [X0 * 0.75, 0.35, 0], minDist: 2.5, maxDist: 11 });
   const { scene } = S;
 
@@ -134,6 +138,7 @@ function mount({ stage, overlay, panel, touched, fmt }) {
   let x = X0, v = 0, moving = false, f = 0, atEnd = false, pushX = X0, pushed = false;
   const found = {};   // татах: `${гадаргуу}-${масс}` → хөдөлгөхөд хэрэгтэй хүч
   const slid = {};    // түлхэх: гадаргуу → гулссан зай
+  const celebrated = new Set();
   let holdUntil = 0, holdMsg = '';   // түр харуулах мэдэгдэл
   const flash = (msg, ms = 2600) => { holdMsg = msg; holdUntil = performance.now() + ms; };
 
@@ -160,6 +165,7 @@ function mount({ stage, overlay, panel, touched, fmt }) {
         // Гулсуурыг хурдан чирсэн ч жинхэнэ босгыг бичнэ.
         if (found[key] == null) { found[key] = Math.round(fs); drawTable(); }
         flash(`🚀 Хөдөлж эхэллээ! ${SURF[surf].name} дээр ${m} кг хайрцгийг ${Math.round(fs)} Н хүч хөдөлгөдөг.`);
+        sfx.pop();
       } else { f = F; v = 0; return; }
     }
     f = fk;
@@ -186,8 +192,8 @@ function mount({ stage, overlay, panel, touched, fmt }) {
   const modeTabs = h('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Туршилтын горим' });
   const surfRow = h('div', { class: 'surf-row', role: 'group', 'aria-label': 'Гадаргуу' });
   const massS = slider({ label: 'Хайрцгийн масс', min: 1, max: 5, step: 1, value: m, unit: 'кг', onInput: val => { touched(); m = val; reset(); } });
-  const forceS = slider({ label: 'Татах хүч', min: 0, max: 50, step: 1, value: 0, unit: 'Н', onInput: val => { touched(); F = val; if (atEnd) { atEnd = false; } } });
-  const pushBtn = button('👋 Түлхэх', () => { touched(); if (moving) return; if (pushed || atEnd) { x = X0; atEnd = false; } pushX = x; v = PUSH_V; moving = true; pushed = true; }, 'btn primary');
+  const forceS = slider({ label: 'Татах хүч', min: 0, max: 50, step: 1, value: 0, unit: 'Н', onInput: val => { touched(); F = val; sfx.tick(); } });
+  const pushBtn = button('👋 Түлхэх', () => { touched(); if (moving) return; if (pushed || atEnd) { x = X0; atEnd = false; } pushX = x; v = PUSH_V; moving = true; pushed = true; sfx.whoosh(); }, 'btn primary');
   const resetBtn = button('↺ Эхнээс', () => { touched(); reset(); }, 'btn ghost');
   const stats = h('div', { class: 'stats' });
   const tableBox = h('div', { class: 'disc' });
@@ -212,6 +218,8 @@ function mount({ stage, overlay, panel, touched, fmt }) {
         h('td', null, val == null ? '?' : pull ? `${val} Н` : `${fmt(val, 1)} м`));
     });
     const done = ORDER.every(k => (pull ? found[`${k}-${m}`] : slid[k]) != null);
+    const doneKey = `${mode}-${m}`;
+    if (done && !celebrated.has(doneKey)) { celebrated.add(doneKey); sfx.star(); }
     tableBox.replaceChildren(
       h('table', null, h('thead', null, h('tr', null, h('th', null, 'Гадаргуу'), h('th', null, pull ? `Хөдөлгөхөд хэрэгтэй хүч (${m} кг)` : 'Гулссан зай'))), h('tbody', null, ...rows)),
       h('p', { class: 'disc-note' }, done
@@ -238,7 +246,7 @@ function mount({ stage, overlay, panel, touched, fmt }) {
     const fk = SURF[surf].uk * m * G;
     let msg;
     if (mode === 'pull') {
-      if (atEnd) msg = 'Замын төгсгөлд хүрлээ. «↺ Эхнээс» дарна уу.';
+      if (atEnd) msg = 'Замын төгсгөлд хүрлээ. «↺ Эхнээс» дараарай.';
       else if (!moving && F === 0) msg = 'Хайрцаг зогсож байна. Татах хүчээ аажмаар нэмээрэй.';
       else if (!moving) msg = `Хөдлөхгүй байна: үрэлт ${F} Н нь татах хүчтэй тэнцэж байна.`;
       else if (Math.abs(F - fk) < 0.5) msg = 'Жигд хөдөлж байна: татах хүч ≈ үрэлтийн хүч.';
@@ -283,9 +291,14 @@ function mount({ stage, overlay, panel, touched, fmt }) {
     for (let i = 0; i < n; i++) (mode === 'pull' ? stepPull : stepPush)(hdt);
     S.follow(x * 0.75, dt);
     paint();
+    // чимээ: хурд ба гадаргуунаас хамаарна; зогсоход «түг»
+    const [fq, qq, k] = SND[surf];
+    if (moving && v > 0.02) scr.set(Math.min(0.22, (0.05 + v * 0.07) * k), fq, qq); else scr.set(0, fq, qq);
+    if (wasMoving && !moving) { if (lastV > 0.6) sfx.thud(); else sfx.tick(); }   // мөргөвөл «түг», аажим зогсвол «тик»
+    wasMoving = moving; lastV = v;
   });
 
-  return () => S.dispose();
+  return () => { scr.stop(); S.dispose(); };
 }
 
 export default {
@@ -422,6 +435,10 @@ export default {
     'Гадаргуу **барзгар**, биет **хүнд** байх тусам үрэлт их.',
     'Биет хөдлөхгүй эсвэл жигд хөдөлж байвал **татах хүч = үрэлтийн хүч**.',
     'Үрэлт ашигтай (алхах, тоормослох) ч, хортой (элэгдэл, халалт) ч байдаг: тос, дугуй багасгана; элс, барзгар ул ихэсгэнэ.',
+  ],
+  links: [
+    { title: 'PhET: Үрэлт', url: 'https://phet.colorado.edu/sims/html/friction/latest/friction_mn.html', note: 'үрэлтээр биет хэрхэн халдгийг бөөмсөөр харна' },
+    { title: 'PhET: Хүч ба хөдөлгөөн — үндэс', url: 'https://phet.colorado.edu/sims/html/forces-and-motion-basics/latest/forces-and-motion-basics_mn.html', note: 'түлхэх хүч, үрэлтийг өөрөө тохируулна' },
   ],
   glossary: [
     ['Хүч', 'Биетийг түлхэх эсвэл татах үйлчлэл. Нэгж — ньютон (Н).'],

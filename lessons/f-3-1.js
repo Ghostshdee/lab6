@@ -187,7 +187,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
           h('tbody', null, ...STARS.map((st, i) => h('tr', { class: s === st.s ? 'on' : null }, h('td', null, `★ ${i + 1}`),
             h('td', null, hit[i] ? `${incid(st.s)}°` : '?'), h('td', null, hit[i] ? `${incid(st.s)}°` : '?'), h('td', null, hit[i] ? '✓' : ''))))),
         h('p', { class: 'disc-note' }, n === STARS.length
-          ? '🎉 Гурван одыг бүгдийг нь онолоо! Ямар ч өнцгөөр тусгасан, ойлтын өнцөг тусгалын өнцөгтэйгээ тэнцүү байлаа.'
+          ? '🎉 Бүх гурван одыг онолоо! Ямар ч өнцгөөр тусгасан, ойлтын өнцөг тусгалын өнцөгтэйгээ тэнцүү байлаа.'
           : 'Өнцгийг толинд перпендикуляр тасархай шугам — нормалаас хэмждэг. Шар нум — тусгал, ногоон нум — ойлт.'));
     } else {
       const n = GOALS.filter(g => got[g.k]).length;

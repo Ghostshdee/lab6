@@ -630,7 +630,7 @@ function route() {
   const hsh = location.hash;
   if (hsh.startsWith('#ahits=')) { importFromLink(hsh.slice(7)); return; }
   if (hsh === '#/ehtseg-eh') { renderParent(); return; }
-  const m = hsh.match(/^#\/([fh]-\d-\d)$/);
+  const m = hsh.match(/^#\/([fbh]-\d-\d)$/);   // f — физик, b — биологи, h — хими
   if (m) { renderLesson(m[1]); return; }
   renderHome();
 }

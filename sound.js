@@ -106,8 +106,8 @@ export function scraper() {
   };
 }
 
-// ── ая: сэдэв бүр өөрийн аятай (нүүр — лаборатори, физик, хими), хуудас солиход зөөлөн солигдоно ──
-const TRACKS = { lab: 'assets/music/lab-aya.mp3', fizik: 'assets/music/fizik-aya.mp3', himi: 'assets/music/himi-aya.mp3' };
+// ── ая: сэдэв бүр өөрийн аятай (нүүр — лаборатори, физик, биологи, хими), хуудас солиход зөөлөн солигдоно ──
+const TRACKS = { lab: 'assets/music/lab-aya.mp3', fizik: 'assets/music/fizik-aya.mp3', biologi: 'assets/music/biologi-aya.mp3', himi: 'assets/music/himi-aya.mp3' };
 const bufs = {}, loads = {};
 let want = 'lab', playing = null;            // playing = { name, src, gain }
 function loadTrack(c, name) {

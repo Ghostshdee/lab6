@@ -361,7 +361,8 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   drawTabs(); drawFil(); drawLamps(); apply();
 
   controls.addEventListener('start', touched);
-  S.onPick(() => [prism, box, screen, filter, lampG, ...OBJS.map(o => objs[o.k])], hitObj => {
+  // three.js нуугдсан биетийг ч «онох» тул зөвхөн одоогийн горимын харагдах биетүүдийг өгнө
+  S.onPick(() => (mode === 'prizm' ? [prism, box, screen, ...(fil !== 'none' ? [filter] : [])] : [lampG, ...OBJS.map(o => objs[o.k])]), hitObj => {
     touched();
     let o = hitObj.object;
     while (o && !o.userData.k && o.parent) o = o.parent;

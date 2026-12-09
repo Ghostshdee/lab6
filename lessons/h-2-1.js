@@ -1,7 +1,7 @@
 // Хими · Бүлэг 2 · Материалын шинж: гэрэл нэвтрүүлэх (сурах бичиг, х. 102).
 // 3D лаборатори: гар чийдэн → материал → дэлгэц. Гэрлийн мэдрэгчийн хувь, цаана нь харагдах эсэх, ангилах даалгавар.
 // Хувь нь 6-р ангид тохирсон загварын тоо (бодит хэмжилт материал, зузаанаас хамаарч өөр байна).
-import { THREE, makeStage, h, slider, button, canvasTexture } from './kit.js';
+import { THREE, makeStage, h, slider, button, canvasTexture, bench } from './kit.js';
 
 const KIND = { tun: 'Тунгалаг', hagas: 'Хагас тунгалаг', bus: 'Тунгалаг бус' };
 const MATS = {
@@ -63,7 +63,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   scene.fog = null;
 
   // ── ширээ, дэлгэц ──
-  const table = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 2.6), new THREE.MeshStandardMaterial({ color: 0x1c2550, roughness: 0.9 }));
+  const table = bench(7.2, 2.6);
   table.position.y = -0.04; scene.add(table);
   const screen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.7, 1.9), new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.95 }));
   screen.position.set(2.72, 0.85, 0); scene.add(screen);

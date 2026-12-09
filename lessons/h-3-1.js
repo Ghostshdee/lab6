@@ -2,7 +2,7 @@
 // 3D лаборатори: 9 аяган дахь бодисын pH-ийг үзэг хэлбэрийн pH мэдрэгчээр (тестер) хэмжиж,
 // хүчиллэг / саармаг / суурилаг гэж ангилна. Хэмжсэн бодис бүр урд талын 0–14 шатлал дээр тэмдэглэгдэнэ.
 // Кола — чихэрлэг ч хүчиллэг «урхи». Бодисыг амсаж шалгахгүй — багажаар хэмжинэ.
-import { THREE, makeStage, h, button, canvasTexture } from './kit.js';
+import { THREE, makeStage, h, button, canvasTexture, bench } from './kit.js';
 
 const KIND = { acid: 'Хүчиллэг', neutral: 'Саармаг', base: 'Суурилаг' };
 const SUBS = {
@@ -62,11 +62,18 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   scene.fog = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
-  const table = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 3.4), std(0x1c2550, { roughness: 0.9 }));
+  const table = bench(5.2, 3.4);
   table.position.set(0.2, -0.04, 0); scene.add(table);
 
   // ── 9 аяга ──
   const glassMat = std(0xdff3ff, { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+  // аяганы хэмжээсийн зураас (урд талд нь): урт — 100, 200 мл; богино — 50, 150 мл
+  const markTex = canvasTexture(256, 128, (gc, w, hh) => {
+    gc.clearRect(0, 0, w, hh); gc.fillStyle = 'rgba(255,255,255,0.85)';
+    [0.2, 0.4, 0.6, 0.8].forEach((f, i) => { const half = i % 2 ? 16 : 9; gc.fillRect(w / 2 - half, hh * f, half * 2, 3); });
+  });
+  markTex.wrapS = markTex.wrapT = THREE.ClampToEdgeWrapping;
+  const markMat = new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false });
   const cups = {};
   ORDER.forEach((k, i) => {
     const s = SUBS[k], g = new THREE.Group();
@@ -74,7 +81,9 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.16, 28), glassMat); bottom.rotation.x = -Math.PI / 2; bottom.position.y = 0.004;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.008, 6, 28), glassMat); rim.rotation.x = Math.PI / 2; rim.position.y = 0.36;
     const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.15, 0.24, 28), std(s.liquid, { transparent: true, opacity: s.op, roughness: 0.2 })); liq.position.y = 0.125;
-    g.add(liq, glass, bottom, rim);
+    const marks = new THREE.Mesh(new THREE.CylinderGeometry(0.1715, 0.1615, 0.3, 28, 1, true), markMat); marks.position.y = 0.17; marks.rotation.y = Math.PI;
+    marks.raycast = () => {};
+    g.add(liq, glass, bottom, rim, marks);
     if (k === 'soap') for (let j = 0; j < 8; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.03 + (j % 3) * 0.012, 10, 8), std(0xffffff, { roughness: 0.3 })); const a = j * 0.8; b.position.set(Math.cos(a) * (0.03 + (j % 2) * 0.07), 0.255, Math.sin(a) * (0.03 + (j % 2) * 0.07)); g.add(b); }
     if (k === 'cola') for (let j = 0; j < 6; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0xd9b38c, { transparent: true, opacity: 0.7 })); b.position.set(Math.cos(j * 1.7) * 0.09, 0.08 + j * 0.03, Math.sin(j * 1.7) * 0.09); g.add(b); }
     if (k === 'lemon') { const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 20), std(0xf7d532)); sl.rotation.z = 1.2; sl.position.set(0.15, 0.36, 0); g.add(sl); }

@@ -1,7 +1,7 @@
 // Биологи · Бүлэг 1 · Амьд биеийн онцлог шинж, ангилал (сурах бичиг, х. 52).
 // 3D лаборатори «Ангилах түлхүүр»: 8 амьд биеийг «Тийм / Үгүй» асуултаар алхам алхмаар бүлэгт нь хуваарилна
 // (ургамал, мөөг, сээр нуруугүйтэн, шувуу, хөхтөн, загас, хоёр нутагтан, мөлхөгч).
-import { THREE, makeStage, h } from './kit.js';
+import { THREE, makeStage, h, pedestal as podium } from './kit.js';
 import { rabbit, sunflower, fish, mushroom, ladybug, bird, frog, lizard } from './bio3d.js';
 
 const KEY = {
@@ -66,7 +66,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const { scene } = S;
   scene.fog = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0x15343a, roughness: 0.9 }));
+  const floor = podium(2.2);
   floor.position.y = -0.03; scene.add(floor);
   const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.08, 40), new THREE.MeshStandardMaterial({ color: 0x2a6f5a, roughness: 0.5 }));
   pedestal.position.y = 0.04; scene.add(pedestal);

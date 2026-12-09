@@ -2,7 +2,7 @@
 // 3D лаборатори: «Томруулах» гулсуураар хүн ба наранцэцгийг 5 түвшинд томруулна:
 // организм → эрхтэн тогтолцоо → эрхтэн → эд → эс. Шар цагираг дараагийн томруулах газрыг заана (дарж ч болно).
 // Эсийн түвшинд хэсэг бүр дээр дарахад тайлбар гарна. Эцэст нь түвшнүүдийг жижгээс том руу дарааллаар нь өрнө.
-import { THREE, makeStage, h, slider, canvasTexture } from './kit.js';
+import { THREE, makeStage, h, slider, canvasTexture, pedestal as podium } from './kit.js';
 import { sunflower } from './bio3d.js';
 
 const LV = ['Организм', 'Эрхтэн тогтолцоо', 'Эрхтэн', 'Эд', 'Эс'];            // гулсуурын 1…5 — томруулах тусам жижиг
@@ -57,7 +57,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const info = (m, t) => { m.userData.info = t; return m; };
   const tag = (g, txt, x, y, z) => { const l = label(txt); l.position.set(x, y, z); g.add(l); };
 
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.35, 0.05, 48), std(0x123044, { roughness: 0.9 }));
+  const floor = podium(1.3, { h: 0.05, base: '#123044' });
   floor.position.y = -0.025; scene.add(floor);
 
   // ── загварын туслахууд ──
@@ -65,15 +65,27 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const green = std(0x3fae5a), purple = std(0x7b4bd6, { roughness: 0.4 });
   function person(op) {
     const g = new THREE.Group(), tr = op < 1;
-    const skin = tr ? see(0xf2c29b, op) : std(0xf2c29b), suit = tr ? see(0x6fa8ff, op) : std(0x6fa8ff);
-    g.add(mesh(new THREE.CapsuleGeometry(0.2, 0.42, 6, 16), suit, 0, 0.86, 0));
-    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 12), skin, 0, 1.2, 0));
+    const mat = c => (tr ? see(c, op) : std(c));
+    const skin = mat(0xf2c29b), shirt = mat(0x6fa8ff), pants = mat(0x34467e), shoe = mat(0x2a2f45);
+    g.add(mesh(new THREE.CapsuleGeometry(0.2, 0.3, 8, 20), shirt, 0, 0.92, 0));          // цамц
+    g.add(mesh(new THREE.CylinderGeometry(0.2, 0.19, 0.16, 24), pants, 0, 0.6, 0));        // өмдний бүсэлхий
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 16), skin, 0, 1.2, 0));
     g.add(ball(0.15, skin, 0, 1.36, 0));
+    if (!tr) {
+      g.add(mesh(new THREE.SphereGeometry(0.156, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), std(0x2b1d14, { roughness: 0.8 }), 0, 1.37, -0.012));   // үс
+      const smile = mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 20, Math.PI), std(0x9b4a3a), 0, 1.31, 0.132);
+      smile.rotation.set(-0.3, 0, Math.PI); g.add(smile);                                  // инээмсэглэл
+      for (const s of [-1, 1]) {
+        g.add(ball(0.018, std(0x1d2242, { roughness: 0.25 }), s * 0.05, 1.39, 0.14));
+        g.add(ball(0.006, new THREE.MeshBasicMaterial({ color: 0xffffff }), s * 0.05 + 0.006, 1.396, 0.156));   // нүдний гялбаа
+        g.add(ball(0.024, skin, s * 0.15, 1.35, 0, 0.5, 1, 0.8));                         // чих
+      }
+    }
     for (const s of [-1, 1]) {
-      const arm = mesh(new THREE.CapsuleGeometry(0.055, 0.44, 4, 10), suit, s * 0.29, 0.86, 0); arm.rotation.z = s * 0.12; g.add(arm);
+      const arm = mesh(new THREE.CapsuleGeometry(0.055, 0.44, 6, 12), shirt, s * 0.29, 0.86, 0); arm.rotation.z = s * 0.12; g.add(arm);
       g.add(ball(0.06, skin, s * 0.32, 0.56, 0));
-      g.add(mesh(new THREE.CapsuleGeometry(0.075, 0.5, 4, 10), suit, s * 0.1, 0.3, 0));
-      if (!tr) g.add(ball(0.018, std(0x1d2242), s * 0.05, 1.39, 0.14));
+      g.add(mesh(new THREE.CapsuleGeometry(0.075, 0.45, 6, 12), pants, s * 0.1, 0.32, 0));
+      g.add(ball(0.08, shoe, s * 0.1, 0.035, 0.04, 1, 0.55, 1.5));                        // гутал
     }
     return g;
   }

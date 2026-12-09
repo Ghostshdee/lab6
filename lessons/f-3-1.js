@@ -2,7 +2,7 @@
 // 3D лаборатори: (1) Ойлт — толийг эргүүлж, гар чийдэнгийн нарийн цацрагаар 3 одыг онох (тусгал = ойлт);
 // (2) Сүүдэр — модыг чийдэн ба дэлгэцийн хооронд зөөж, сүүдрийн хэмжээ хэрхэн өөрчлөгдөхийг хэмжих.
 // Тоо нь 6-р ангид тохирсон загвар: чийдэн → дэлгэц 240 см, мод 20 см өндөр.
-import { THREE, makeStage, h, slider, button, canvasTexture } from './kit.js';
+import { THREE, makeStage, h, slider, button, canvasTexture, bench } from './kit.js';
 
 const RAD = Math.PI / 180;
 const B_IN = 25;                                   // ирж буй цацрагийн чиглэл (дээрээс харахад, градус)
@@ -69,7 +69,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   const lights = scene.children.filter(o => o.isLight).map(l => [l, l.intensity]);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const table = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.08, 4.6), new THREE.MeshStandardMaterial({ color: 0x1c2550, roughness: 0.9 }));
+  const table = bench(7.4, 4.6);
   table.position.y = -0.04; scene.add(table);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0x8b95b8, roughness: 0.5, metalness: 0.4 });
   const beamMat = (op, color = 0xfff2a8) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -214,6 +214,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
     // .btn-ийн CSS «hidden»-ийг дардаг тул display-ээр нууна
     for (const [el, show] of [[mirrorS, mode === 'oilt'], [torchBtn, mode === 'oilt'], [distS, mode === 'suuder'], [lampBtn, mode === 'suuder']]) el.style.display = show ? '' : 'none';
     for (const [l, i0] of lights) l.intensity = i0 * (mode === 'suuder' ? 0.16 : 1);
+    S.ambient(mode === 'suuder' ? 0.12 : 1);   // харанхуй өрөөнд студийн тусгал ч бүдгэрнэ
     let msg;
     if (mode === 'oilt') {
       const al = A0 + s, rho = B_IN + 180, bo = outAng(s), i = incid(s);

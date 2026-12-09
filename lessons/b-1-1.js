@@ -1,7 +1,7 @@
 // Биологи · Бүлэг 1 · Амьд биеийн үндсэн шинж (сурах бичиг, х. 49).
 // 3D лаборатори «Амьд уу, амьгүй юу?»: 8 биетийг 7 шинжээр шалгаж (✓ тийм, ◐ адилхан мэт ч биш, ✗ үгүй), амьд / амьгүй гэж ангилна.
 // Гал, робот, давсны талст зарим шинжтэй адилхан харагдах ч эсгүй, бүх шинжийг агуулдаггүй; үр амьгүй мэт ч амьд.
-import { THREE, makeStage, h } from './kit.js';
+import { THREE, makeStage, h, pedestal as podium } from './kit.js';
 import { rabbit, sunflower, fish, seed, stone, candle, robot, crystal } from './bio3d.js';
 
 const SIGNS = [
@@ -43,7 +43,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   scene.fog = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0x15343a, roughness: 0.9 }));
+  const floor = podium(2.2);
   floor.position.y = -0.03; scene.add(floor);
   const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.08, 40), new THREE.MeshStandardMaterial({ color: 0x2a6f5a, roughness: 0.5 }));
   pedestal.position.y = 0.04; scene.add(pedestal);

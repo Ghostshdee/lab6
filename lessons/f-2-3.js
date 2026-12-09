@@ -1,7 +1,7 @@
 // Физик · Бүлэг 2 · 3. Үрэлт ба хөдөлгөөн (сурах бичиг, х. 28).
 // 3D лаборатори: 4 гадаргуу дээр хайрцгийг динамометрээр татах / түлхэж гулсуулах.
 // Тоонууд 6-р ангид тохирсон загвар: g ≈ 10 Н/кг, үрэлт = коэффициент × жин.
-import { THREE, makeStage, h, slider, button, canvasTexture } from './kit.js';
+import { THREE, makeStage, h, slider, button, canvasTexture, slate } from './kit.js';
 
 const G = 10;
 const X0 = -3.3, XEND = 3.75;    // хайрцгийн эхлэх ба хамгийн хол байрлал, м
@@ -86,7 +86,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
   const slab = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.14, 1.6), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
   slab.position.set(0.2, -0.07, 0);
   scene.add(slab);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x111a3f, roughness: 1 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), slate(40, '#141c3d'));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.15;
   scene.add(ground);
   const grid = new THREE.GridHelper(40, 40, 0x24306a, 0x1a2350);

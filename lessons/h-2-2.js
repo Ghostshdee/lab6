@@ -1,7 +1,7 @@
 // Хими · Бүлэг 2 · Металл, металл биш шинжтэй материал (сурах бичиг, х. 107).
 // 3D лаборатори: 9 материалыг ⚡ хэлхээ (чийдэн асах уу), 🧲 соронз, 🔨 алхаар шалгаж, металл / металл биш гэж ангилна.
 // Харандааны бал (графит) — металл биш ч цахилгаан дамжуулдаг «урхи»: материалыг нэг биш, олон шинжээр ангилна.
-import { THREE, makeStage, h, button, canvasTexture } from './kit.js';
+import { THREE, makeStage, h, button, canvasTexture, bench } from './kit.js';
 
 const KIND = { metal: 'Металл', bish: 'Металл биш' };
 const MATS = {
@@ -58,7 +58,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   scene.fog = null;
   const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
-  const table = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 2.8), new THREE.MeshStandardMaterial({ color: 0x1c2550, roughness: 0.9 }));
+  const table = bench(5.6, 2.8);
   table.position.y = -0.04; scene.add(table);
   const M = {
     steel: new THREE.MeshStandardMaterial({ color: 0xb4bcc6, roughness: 0.3, metalness: 0.85 }),

@@ -3,7 +3,7 @@
 //   Цацрагийг хугарлын хуулиар жинхэнээр тооцно; өнгө хоорондын хугарлын ялгааг нүдэнд харагдахаар томруулсан.
 // (2) 🍎 Биетийн өнгө — алим, навч, цаас, гадилыг цагаан, улаан, ногоон, хөх гэрлээр гэрэлтүүлэх:
 //   биет өөрийн өнгийн гэрлийг ойлгож, бусдыг шингээдэг — ойлгох гэрэл нь алга бол хар харагдана.
-import { THREE, makeStage, h, slider } from './kit.js';
+import { THREE, makeStage, h, slider, bench } from './kit.js';
 
 const RAD = Math.PI / 180;
 const COLORS = [   // улаанаас ягаан хүртэл; n — шилний хугарлын илтгэгч
@@ -132,7 +132,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const beamGeo = r => new THREE.CylinderGeometry(r, r, 1, 10, 1, true);
   const metal = std(0x8b95b8, { roughness: 0.5, metalness: 0.4 });
 
-  const table = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.08, 4.6), std(0x1c2550, { roughness: 0.9 }));
+  const table = bench(7.4, 4.6);
   table.position.set(0, -0.04, 0.3); scene.add(table);
 
   // ══ 1) ПРИЗМ ══
@@ -296,6 +296,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
       x.l.intensity = x.i * (on2 ? 0.45 : 0.6);
     }
     spot2.color.copy(c); bulbMat.color.copy(c); spot2.visible = on2;
+    S.ambient(on2 ? 0 : 0.8);   // өнгөт гэрлийн туршилтад цагаан студийн тусгал хэрэггүй (навч ногоон «гэрэлтэхгүй»)
   }
 
   let lastMsg = '';

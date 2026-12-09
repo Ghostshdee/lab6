@@ -17,26 +17,84 @@ function eye(parent, r, x, y, z, d = [0.3, 0.35, 0.75]) {
 }
 const tubeAlong = (pts, r, mat) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 16, r, 6), mat);
 
-export function rabbit() {
-  const g = new THREE.Group(), fur = std(0xece7df, { roughness: 0.9 }), pink = std(0xff9fb2, { roughness: 0.7 });
-  g.add(ball(0.26, fur, 0, 0.26, -0.02, 1, 0.9, 1.15));
-  g.add(ball(0.16, std(0xf8f5f0, { roughness: 0.95 }), 0, 0.22, 0.13, 0.9, 0.85, 0.7));          // цайвар цээж
-  const head = new THREE.Group(); head.position.set(0, 0.5, 0.2); g.add(head);
-  head.add(ball(0.17, fur, 0, 0, 0));
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Group(); ear.position.set(s * 0.07, 0.27, -0.04); ear.rotation.z = -s * 0.18; head.add(ear);
-    ear.add(mesh(new THREE.CapsuleGeometry(0.045, 0.24, 8, 16), fur));
-    ear.add(ball(0.03, pink, 0, 0.01, 0.038, 1, 4.2, 0.35));                                     // дотор чих
-    eye(head, 0.026, s * 0.075, 0.05, 0.14);
-    head.add(ball(0.035, std(0xffc2cf, { roughness: 0.9 }), s * 0.095, -0.025, 0.125, 1, 0.7, 0.5));   // хацар
-    for (const k of [-1, 1]) {                                                                  // сахал
-      const w = mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.15, 4), std(0xffffff, { roughness: 0.4 }), s * 0.1, -0.012 + k * 0.012, 0.15);
-      w.rotation.z = Math.PI / 2 + s * k * 0.14; head.add(w);
+// Хээтэй гадаргуу (файлгүй, тогтмол үртэй): fur — богино үс, feather — өдний давхарга, scale — хайрс, speck — толбо
+function pattern(kind, base, dark, light, rep = [3, 2]) {
+  const t = canvasTexture(256, 256, (c, w, hh) => {
+    c.fillStyle = base; c.fillRect(0, 0, w, hh);
+    let s = 11;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    if (kind === 'fur') {
+      c.lineCap = 'round'; c.lineWidth = 1.3;
+      for (let i = 0; i < 1900; i++) {
+        const x = rnd() * w, y = rnd() * hh, a = Math.PI / 2 + (rnd() - 0.5) * 0.9, l = 4 + rnd() * 7;
+        c.globalAlpha = 0.22 + rnd() * 0.35; c.strokeStyle = rnd() < 0.5 ? dark : light;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke();
+      }
+    } else if (kind === 'feather' || kind === 'scale') {
+      const r = kind === 'feather' ? 14 : 9;
+      c.lineWidth = kind === 'feather' ? 2 : 1.4;
+      for (let row = 0, y = 0; y < hh + r; row++, y += r * 0.9) {
+        for (let x = (row % 2) * r; x < w + r; x += r * 2) {
+          c.globalAlpha = 0.5; c.fillStyle = rnd() < 0.5 ? light : base;
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI); c.fill();
+          c.globalAlpha = 0.6; c.strokeStyle = dark;
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI); c.stroke();
+        }
+      }
+    } else {
+      for (let i = 0; i < 160; i++) {
+        c.globalAlpha = 0.35 + rnd() * 0.4; c.fillStyle = rnd() < 0.7 ? dark : light;
+        c.beginPath(); c.arc(rnd() * w, rnd() * hh, 1.5 + rnd() * 4, 0, Math.PI * 2); c.fill();
+      }
     }
-    g.add(ball(0.07, fur, s * 0.11, 0.04, 0.2, 1, 0.55, 1.4));
+    c.globalAlpha = 1;
+  });
+  t.repeat.set(rep[0], rep[1]);
+  return t;
+}
+const tex = (kind, base, dark, light, o = {}, rep) => std(0xffffff, { map: pattern(kind, base, dark, light, rep), ...o });
+
+export function rabbit() {
+  const g = new THREE.Group();
+  const fur = tex('fur', '#ece7df', '#cfc6b8', '#fbf9f5', { roughness: 0.95 });
+  const belly = tex('fur', '#f8f5f0', '#e6dfd4', '#ffffff', { roughness: 0.95 });
+  const pink = std(0xff9fb2, { roughness: 0.7 }), nose = std(0xff7f9a, { roughness: 0.35 });
+  g.add(ball(0.25, fur, 0, 0.25, -0.04, 1, 0.92, 1.15));                                        // их бие (суугаа)
+  g.add(ball(0.16, belly, 0, 0.23, 0.12, 0.9, 0.9, 0.72));                                       // цайвар цээж
+  for (const s of [-1, 1]) {
+    g.add(ball(0.13, fur, s * 0.16, 0.14, -0.1, 0.55, 0.85, 1.05));                              // арын гуя
+    g.add(ball(0.06, fur, s * 0.15, 0.03, 0.04, 0.85, 0.45, 1.9));                               // арын том хөл
+    g.add(mesh(new THREE.CapsuleGeometry(0.046, 0.05, 6, 14), fur, s * 0.08, 0.085, 0.19));      // урд хөл (богино, бүдүүн — цээжнээс ургана)
+    g.add(ball(0.05, belly, s * 0.08, 0.026, 0.23, 1, 0.55, 1.3));                               // сарвуу
   }
-  head.add(ball(0.024, pink, 0, -0.01, 0.17));
-  g.add(ball(0.075, std(0xffffff, { roughness: 1 }), 0, 0.3, -0.33));
+  const tail = new THREE.Group(); tail.position.set(0, 0.28, -0.33); g.add(tail);                // сэвсгэр сүүл
+  for (const [x, y, z, r] of [[0, 0, 0, 0.06], [0.035, 0.02, -0.01, 0.045], [-0.035, 0.015, -0.01, 0.045], [0, 0.045, -0.005, 0.045], [0.02, -0.035, -0.005, 0.042], [-0.02, -0.03, 0, 0.042], [0, 0, -0.04, 0.045]]) tail.add(ball(r, belly, x, y, z));
+  const head = new THREE.Group(); head.position.set(0, 0.5, 0.2); g.add(head);
+  head.add(ball(0.165, fur, 0, 0, 0, 1.08, 0.98, 1));
+  for (const s of [-1, 1]) {
+    // чих: хавтгай, дотор нь ягаан; баруун чихний үзүүр гадагш нугарсан (урдаас харагдана)
+    const ear = new THREE.Group(); ear.position.set(s * 0.07, 0.15, -0.04); ear.rotation.z = -s * 0.18; head.add(ear);
+    const low = mesh(new THREE.CapsuleGeometry(0.045, 0.14, 8, 16), fur, 0, 0.09, 0); low.scale.set(1.15, 1, 0.55); ear.add(low);
+    ear.add(ball(0.03, pink, 0, 0.09, 0.022, 1.1, 3.0, 0.3));
+    const tip = new THREE.Group(); tip.position.set(0, 0.18, 0); if (s > 0) tip.rotation.set(0.25, 0, -0.85); ear.add(tip);
+    const up = mesh(new THREE.CapsuleGeometry(0.043, 0.09, 8, 16), fur, 0, 0.06, 0); up.scale.set(1.12, 1, 0.55); tip.add(up);
+    tip.add(ball(0.028, pink, 0, 0.055, 0.021, 1.1, 2.2, 0.3));
+    // нүд: бор солонгон бүрхэвч, хар хүүхэн хараа, гялбаа
+    const ex = s * 0.072, ey = 0.045, ez = 0.135;
+    head.add(ball(0.031, std(0x3a2316, { roughness: 0.3 }), ex, ey, ez));
+    head.add(ball(0.019, black(), ex, ey, ez + 0.016));
+    head.add(ball(0.009, shine(), ex + 0.01, ey + 0.012, ez + 0.027));
+    head.add(ball(0.034, std(0xffc2cf, { roughness: 0.9 }), s * 0.1, -0.03, 0.12, 1, 0.65, 0.5));   // хацар
+    head.add(ball(0.042, belly, s * 0.03, -0.04, 0.148, 1, 0.82, 0.8));                          // хоншоорын хөвсгөр
+    for (const k of [-1, 0, 1]) {                                                                 // сахал
+      const w = mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.16, 4), std(0xffffff, { roughness: 0.4 }), s * 0.11, -0.035 + k * 0.012, 0.15);
+      w.rotation.z = Math.PI / 2 + s * k * 0.15; head.add(w);
+    }
+  }
+  head.add(ball(0.022, nose, 0, -0.008, 0.18, 1.25, 0.85, 0.8));                                 // хамар
+  const mouthMat = std(0x7a4a4a);
+  head.add(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.028, 5), mouthMat, 0, -0.035, 0.184));   // ам («Y»)
+  for (const s of [-1, 1]) { const m2 = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.022, 5), mouthMat, s * 0.009, -0.054, 0.18); m2.rotation.z = s * 0.9; head.add(m2); }
   g.userData.head = head;
   return g;
 }
@@ -79,7 +137,7 @@ export function sunflower() {
 
 export function fish(bowl = true) {
   const g = new THREE.Group(), f = new THREE.Group();
-  const orange = std(0xff8a1f, { roughness: 0.35 }), white = std(0xfff3e6, { roughness: 0.4 });
+  const orange = tex('scale', '#ff8a1f', '#d9650c', '#ffad55', { roughness: 0.35 }, [4, 2]), white = std(0xfff3e6, { roughness: 0.4 });
   f.add(ball(0.1, orange, 0, 0, 0, 1.4, 0.8, 0.55));
   f.add(ball(0.06, white, 0.02, -0.036, 0, 1.6, 0.45, 0.5));                     // цайвар гэдэс
   f.add(ball(1, white, -0.035, 0, 0, 0.012, 0.079, 0.056));                       // цагаан судал
@@ -227,7 +285,8 @@ export function ladybug() {
 }
 
 export function bird() {
-  const g = new THREE.Group(), brown = std(0x9a6a44, { roughness: 0.8 }), cream = std(0xeedfc8, { roughness: 0.9 }), dark = std(0x6e4a30, { roughness: 0.8 });
+  const g = new THREE.Group(), brown = tex('feather', '#9a6a44', '#6e4a30', '#b07c52', { roughness: 0.8 }), cream = tex('fur', '#eedfc8', '#d9c6a8', '#f8efe0', { roughness: 0.9 }), dark = std(0x6e4a30, { roughness: 0.8 });
+  const wingM = tex('feather', '#7a5236', '#553823', '#8c6242', { roughness: 0.8 }, [2, 2]);
   g.add(ball(0.17, brown, 0, 0.3, 0, 1, 0.9, 1.25));
   g.add(ball(0.13, cream, 0, 0.26, 0.08, 0.9, 0.75, 0.9));
   const head = new THREE.Group(); head.position.set(0, 0.47, 0.13); g.add(head);
@@ -236,7 +295,7 @@ export function bird() {
   const beak = mesh(new THREE.ConeGeometry(0.03, 0.08, 16), std(0xffb347, { roughness: 0.4 }), 0, -0.01, 0.12); beak.rotation.x = Math.PI / 2; head.add(beak);
   for (const s of [-1, 1]) {
     eye(head, 0.018, s * 0.06, 0.03, 0.08, [s * 0.3, 0.35, 0.7]);
-    const wing = ball(0.12, std(0x7a5236, { roughness: 0.8 }), s * 0.15, 0.32, -0.03, 0.35, 0.65, 1.2); g.add(wing);
+    const wing = ball(0.12, wingM, s * 0.15, 0.32, -0.03, 0.35, 0.65, 1.2); g.add(wing);
     g.add(ball(0.06, dark, s * 0.155, 0.28, -0.15, 0.3, 0.45, 0.9));   // далавчны үзүүр
     const leg = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6), std(0xffb347), s * 0.05, 0.07, 0.02); g.add(leg);
     for (const a of [-0.5, 0, 0.5]) { const toe = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 5), std(0xffb347), s * 0.05 + Math.sin(a) * 0.02, 0.005, 0.04 + Math.cos(a) * 0.015); toe.rotation.set(Math.PI / 2, 0, a); g.add(toe); }
@@ -247,7 +306,7 @@ export function bird() {
 }
 
 export function frog() {
-  const g = new THREE.Group(), green = std(0x4caf50, { roughness: 0.3 }), light = std(0xc8e6a0, { roughness: 0.5 }), spot = std(0x2f7d34, { roughness: 0.4 });
+  const g = new THREE.Group(), green = tex('speck', '#4caf50', '#2f7d34', '#7ccf6a', { roughness: 0.3 }), light = std(0xc8e6a0, { roughness: 0.5 }), spot = std(0x2f7d34, { roughness: 0.4 });
   g.add(ball(0.2, green, 0, 0.16, 0, 1.2, 0.75, 1.1));
   g.add(ball(0.15, light, 0, 0.12, 0.08, 1, 0.55, 0.9));
   for (const [x, z] of [[-0.08, -0.05], [0.1, -0.02], [0.02, -0.12], [-0.13, 0.04]]) g.add(ball(0.03, spot, x, 0.28, z, 1, 0.3, 1));   // толбо
@@ -265,7 +324,7 @@ export function frog() {
 }
 
 export function lizard() {
-  const g = new THREE.Group(), skin = std(0x7c9a3c, { roughness: 0.55 }), belly = std(0xc9d98a, { roughness: 0.7 });
+  const g = new THREE.Group(), skin = tex('scale', '#7c9a3c', '#5a7a2a', '#93b04e', { roughness: 0.55 }, [6, 3]), belly = std(0xc9d98a, { roughness: 0.7 });
   g.add(ball(0.12, skin, 0, 0.09, 0, 0.9, 0.55, 2.2));
   g.add(ball(0.1, belly, 0, 0.065, 0, 0.75, 0.35, 2));
   g.add(ball(0.08, skin, 0, 0.1, 0.3, 1, 0.7, 1.4));

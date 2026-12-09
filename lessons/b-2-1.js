@@ -271,7 +271,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
         h('tbody', null, ...goals.map(([txt, ok]) => h('tr', null, h('td', null, txt), h('td', null, ok ? '✓' : ''))))),
       h('p', { class: 'disc-note' }, n === 3
         ? '🎉 Гайхалтай! Эс → эд → эрхтэн → эрхтэн тогтолцоо → организм. Бүх амьд бие эсээс эхэлдэг!'
-        : 'Гулсуураар эсэх хүртэл томруул, дараа нь ургамлыг үз. Эцэст нь түвшнүүдийг дарааллаар нь өр.'));
+        : 'Гулсуураар эс хүртэл томруул, дараа нь ургамлыг үз. Эцэст нь түвшнүүдийг дарааллаар нь өр.'));
   }
   function placeRing() {
     const r = LEVELS[path][level - 1].userData.ring;

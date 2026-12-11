@@ -1,4 +1,4 @@
-// Лаборатори 6 — 6-р ангийн физик, химийн 3D хичээл. Нэг хуудас, framework-гүй.
+// Аавын 3D лаб — 6-р ангийн физик, биологи, химийн 3D хичээл. Нэг хуудас, framework-гүй.
 // Ахиц зөвхөн энэ төхөөрөмжид (localStorage); утас ↔ компьютер хооронд холбоосоор шилжинэ.
 import { SUBJECTS, CATALOG, findLesson } from './lessons/catalog.js';
 import { sfx, scraper, setSfx, setMusic, setTrack, prefs } from './sound.js';
@@ -222,7 +222,7 @@ function soundButtons() {
 }
 function topbar() {
   return el('header', { class: 'topbar' },
-    el('a', { class: 'brand', href: '#/' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '🔬'), el('span', { class: 'brand-t' }, 'Лаборатори 6')),
+    el('a', { class: 'brand', href: '#/' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '🔬'), el('span', { class: 'brand-t' }, 'Аавын 3D лаб')),
     el('span', { class: 'star-count', title: 'Нийт од' }, '★ ', el('b', null, String(totalStars()))),
     el('nav', { class: 'top-actions', 'aria-label': 'Үндсэн цэс' },
       ...soundButtons(),
@@ -232,7 +232,7 @@ function topbar() {
 function setScreen(title) {
   if (disposeLab) { try { disposeLab(); } catch (e) { /* аль хэдийн цэвэрлэгдсэн */ } disposeLab = null; }
   refreshers = [];
-  document.title = title ? `${title} — Лаборатори 6` : 'Лаборатори 6 — физик, хими';
+  document.title = title ? `${title} — Аавын 3D лаб` : 'Аавын 3D лаб — физик, биологи, хими';
 }
 
 /* ── нүүр ── */
@@ -244,8 +244,9 @@ function renderHome() {
   app.replaceChildren(topbar(), el('main', { class: 'home' },
     el('section', { class: 'hero' },
       el('div', { class: 'hero-text' },
-        el('p', { class: 'eyebrow' }, '6-р анги · Физик, хими'),
-        el('h1', null, 'Харж ойлгоод, өөрөө бодоод, шалга!'),
+        el('p', { class: 'eyebrow' }, '6-р анги · Физик, биологи, хими'),
+        el('h1', null, 'Аавын 3D лаб'),
+        el('p', { class: 'slogan' }, 'Харж ойлгоод, өөрөө бодоод, шалга!'),
         el('p', { class: 'lead' }, 'Сурах бичгийн сэдэв бүрд 3D лаборатори, алхам алхмаар жишээ, 3 түвшний бодлого, богино тест.'),
         el('div', { class: 'hero-stats' },
           el('div', { class: 'stat' }, el('b', null, String(total)), el('span', null, ` / ${max} од`)),

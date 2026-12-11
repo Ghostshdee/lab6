@@ -1,4 +1,4 @@
-/* Лаборатори 6 — өнгө, хэмжээ :root-д төвлөрсөн */
+/* Аавын 3D лаб — өнгө, хэмжээ :root-д төвлөрсөн */
 :root {
   --bg: #f6f3ec; --card: #fffdf8; --ink: #1d2242; --muted: #5d6487; --line: #e6dfd0; --soft: #efe9dd;
   --fiz-a: #ff8a1f; --fiz-b: #2f6bff; --him-a: #6d4cff; --him-b: #17bfe0; --bio-a: #12a150; --bio-b: #0f8a8a;
@@ -75,7 +75,8 @@ p { margin: 0 0 .6em; }
 .home { max-width: 1180px; margin: 0 auto; padding: 16px; }
 .hero { display: grid; gap: 14px; padding: 22px; border-radius: 24px; background: linear-gradient(120deg, #fff4e6, #eef3ff 60%, #f1edff); box-shadow: var(--shadow); margin-bottom: 18px; }
 .eyebrow { font-weight: 900; color: #c2560f; text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; }
-.hero h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); }
+.hero h1 { margin: 4px 0 0; font-size: clamp(2.2rem, 8vw, 3.5rem); line-height: 1.08; }
+.hero .slogan { margin: 6px 0 8px; font-weight: 900; font-size: clamp(1.15rem, 3.6vw, 1.5rem); line-height: 1.25; color: var(--ink); }
 .lead { font-size: 1.05rem; color: #3a4064; }
 .hero-stats { display: flex; gap: 12px; flex-wrap: wrap; }
 .stat { background: #fff; border-radius: 14px; padding: 8px 14px; box-shadow: var(--shadow); }

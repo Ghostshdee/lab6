@@ -176,7 +176,7 @@ p { margin: 0 0 .6em; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 
 /* ── 3D лаборатори ── */
-.stage-wrap { position: relative; border-radius: var(--r-sm); overflow: hidden; background: var(--stage); aspect-ratio: 4 / 3; min-height: 260px; margin: 6px 0; }
+.stage-wrap { position: relative; border-radius: var(--r-sm); overflow: hidden; background: var(--stage); aspect-ratio: 4 / 3; min-height: 260px; max-width: 100%; margin: 6px 0; }
 @media (min-width: 1000px) { .stage-wrap { aspect-ratio: 16 / 10; } }
 .stage { position: absolute; inset: 0; touch-action: none; }
 .stage canvas { display: block; width: 100%; height: 100%; }
@@ -201,6 +201,15 @@ p { margin: 0 0 .6em; }
 .mat i { flex: none; width: 18px; height: 18px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .18); }
 .mat.on { border-color: var(--accent); background: var(--tint); color: var(--accent); }
 .mat.done { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ok) 40%, transparent); }
+/* Утас: 3D цонх картынхаа өргөнд багтсан тул дээрх бичвэр нь загварыг халхлахгүй, урт үг товчноосоо гарахгүй байх ёстой. */
+@media (max-width: 420px) {
+  .stage-ui { padding: 8px; gap: 6px; }
+  .stage-chip { max-width: 72%; padding: 6px 9px; font-size: .78rem; line-height: 1.4; }
+  .stage-big { min-width: min-content; padding: 5px 9px; }
+  .stage-big small { min-width: 60px; }
+  .stage-big b { font-size: 1.2rem; }
+  .mat { flex-direction: column; justify-content: center; gap: 3px; padding: 6px 4px; font-size: .78rem; text-align: center; }
+}
 .classify { background: var(--soft); border-radius: 12px; padding: 10px 12px; }
 .classify-q { font-weight: 900; margin: 0 0 8px; }
 .classify-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

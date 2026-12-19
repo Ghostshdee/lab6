@@ -1,4 +1,4 @@
-// Аавын 3D лаб — 6-р ангийн физик, биологи, химийн 3D хичээл. Нэг хуудас, framework-гүй.
+// Аавын 3D лаб — 6-р ангийн физик, биологи, хими, математикийн хичээл.
 // Ахиц зөвхөн энэ төхөөрөмжид (localStorage); утас ↔ компьютер хооронд холбоосоор шилжинэ.
 import { SUBJECTS, CATALOG, findLesson } from './lessons/catalog.js';
 import { sfx, scraper, setSfx, setMusic, setTrack, prefs } from './sound.js';
@@ -75,10 +75,15 @@ function confetti() {
   requestAnimationFrame(step);
 }
 
-/* ── сэдвийн зураг (Тэмүгийн зурсан); байхгүй бол алгасна ── */
+/* ── Зураггүй сэдэвт хичээлийн дүрсийг харуулна ── */
 function topicImg(id, cls) {
+  // Зураг бэлэн болоогүй сэдвээр хоосон хүсэлт явуулахгүй.
+  const meta = findLesson(id);
+  const subject = SUBJECTS.find(s => s.id === meta?.subject);
+  const fallback = () => el('span', { class: cls + ' topic-symbol', 'aria-hidden': 'true' }, subject.icon);
+  if (subject?.hasArt === false) return fallback();
   const img = el('img', { class: cls, src: `assets/topics/${id}.webp`, alt: '', decoding: 'async' });
-  img.addEventListener('error', () => img.remove(), { once: true });
+  img.addEventListener('error', () => subject ? img.replaceWith(fallback()) : img.remove(), { once: true });
   return img;
 }
 
@@ -232,7 +237,7 @@ function topbar() {
 function setScreen(title) {
   if (disposeLab) { try { disposeLab(); } catch (e) { /* аль хэдийн цэвэрлэгдсэн */ } disposeLab = null; }
   refreshers = [];
-  document.title = title ? `${title} — Аавын 3D лаб` : 'Аавын 3D лаб — физик, биологи, хими';
+  document.title = title ? `${title} — Аавын 3D лаб` : 'Аавын 3D лаб — физик, биологи, хими, математик';
 }
 
 /* ── нүүр ── */
@@ -244,7 +249,7 @@ function renderHome() {
   app.replaceChildren(topbar(), el('main', { class: 'home' },
     el('section', { class: 'hero' },
       el('div', { class: 'hero-text' },
-        el('p', { class: 'eyebrow' }, '6-р анги · Физик, биологи, хими'),
+        el('p', { class: 'eyebrow' }, '6-р анги · Физик, биологи, хими, математик'),
         el('h1', null, 'Аавын 3D лаб'),
         el('p', { class: 'slogan' }, 'Харж ойлгоод, өөрөө бодоод, шалга!'),
         today ? el('a', { class: `btn primary hero-start ${today.theme}`, href: `#/${today.id}` },
@@ -331,7 +336,7 @@ function soonView(meta) {
       el('h1', null, meta.title),
       el('p', { class: 'l-page' }, `Сурах бичиг, х. ${meta.page}`)),
     el('section', { class: 'card' },
-      aav('think', `Залуу минь, энэ хичээлийг удахгүй нэмнэ. Төлөвлөж буй 3D лаборатори: **${meta.idea}**.`),
+      aav('think', `Залуу минь, энэ хичээлийг удахгүй нэмнэ. Төлөвлөж буй 3D лаборатори: **${meta.idea.replace(/\.$/, '')}**.`),
       el('p', { class: 'muted' }, 'Одоо бэлэн хичээл:'),
       el('div', { class: 'lesson-grid' }, ...ready.map(lessonCard))));
 }
@@ -357,7 +362,7 @@ function lessonNav() {
 
 function labSection(L) {
   return el('section', { class: 'card lab', id: 'sec-lab' },
-    el('div', { class: 'card-head' }, el('h2', null, '🧪 3D лаборатори'), el('span', { class: 'muted small' }, 'Чирж эргүүлнэ · 2 хуруугаар томруулна · объект дээр дарна')),
+    el('div', { class: 'card-head' }, el('h2', null, '🧪 3D лаборатори'), el('span', { class: 'muted small' }, L.lab.controls || 'Чирж эргүүлнэ · 2 хуруугаар томруулна · объект дээр дарна')),
     // Заавар тайзны дээр, удирдлага шууд доор — утсан дээр товч дарахад тайз харагдсаар байна.
     aav('point', L.lab.hint, 'lab-aav'),
     el('div', { class: 'stage-wrap' }, el('div', { class: 'stage', role: 'img', 'aria-label': L.lab.alt }), el('div', { class: 'stage-ui', 'aria-live': 'polite' })),
@@ -437,6 +442,18 @@ function practiceSection(L) {
   return sec;
 }
 
+// Зарим утасны тоон гарт хасах тэмдэг байдаггүй.
+function signButton(L, input) {
+  if (!L.id.startsWith('m-')) return null;
+  return el('button', { type: 'button', class: 'btn ghost', 'aria-label': 'Тэмдэг солих', onclick: () => {
+    if (input.disabled) return;
+    const value = input.value.trim();
+    input.value = /^[-−]/.test(value) ? value.slice(1) : '-' + value.replace(/^\+/, '');
+    input.focus();
+  } }, '±');
+}
+const signed = v => v.trim().replace(/^−/, '-').replace(/^\+(?=\d)/, '');
+
 function problemCard(L, it, level, onChange, onNext) {
   const p = it.gen(R);
   let tries = 0, done = false, hints = 0;
@@ -449,7 +466,7 @@ function problemCard(L, it, level, onChange, onNext) {
   if (p.type === 'num') {
     const input = el('input', { class: 'ans', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Хариу', placeholder: 'Хариу' });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') check(input.value); });
-    answer = el('div', { class: 'ans-row' }, input, p.unit ? el('span', { class: 'unit' }, p.unit) : null,
+    answer = el('div', { class: 'ans-row' }, input, signButton(L, input), p.unit ? el('span', { class: 'unit' }, p.unit) : null,
       el('button', { class: 'btn primary', type: 'button', onclick: () => check(input.value) }, 'Шалгах'));
   } else {
     answer = el('div', { class: 'choices' }, ...shuffle(p.choices.slice()).map(c =>
@@ -472,6 +489,7 @@ function problemCard(L, it, level, onChange, onNext) {
   }
   function check(v, btn) {
     if (done) return;
+    if (p.type === 'num' && L.id.startsWith('m-')) v = signed(v);
     if (p.type === 'num' && !isNum(v)) { fb.replaceChildren(el('span', { class: 'warn' }, 'Тоо бичээрэй.')); return; }
     const ok = p.type === 'num' ? numOk(v, p.answer, p.tol) : v === p.answer;
     const r = rec(L.id);
@@ -531,6 +549,7 @@ function quizSection(L) {
     const body = el('div', { class: 'problem' });
     function answer(v, btn) {
       if (answered) return;
+      if (q.type === 'num' && L.id.startsWith('m-')) v = signed(v);
       if (q.type === 'num' && !isNum(v)) { fb.replaceChildren(el('span', { class: 'warn' }, 'Тоо бичээрэй.')); return; }
       answered = true;
       const ok = q.type === 'num' ? numOk(v, q.answer, q.tol) : v === q.answer;
@@ -548,7 +567,7 @@ function quizSection(L) {
     if (q.type === 'num') {
       const inp = el('input', { class: 'ans', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Хариу', placeholder: 'Хариу' });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') answer(inp.value); });
-      ansEl = el('div', { class: 'ans-row' }, inp, q.unit ? el('span', { class: 'unit' }, q.unit) : null,
+      ansEl = el('div', { class: 'ans-row' }, inp, signButton(L, inp), q.unit ? el('span', { class: 'unit' }, q.unit) : null,
         el('button', { class: 'btn primary', type: 'button', onclick: () => answer(inp.value) }, 'Хариулах'));
     } else {
       ansEl = el('div', { class: 'choices' }, ...shuffle(q.choices.slice()).map(c => el('button', { class: 'choice', type: 'button', onclick: e => answer(c, e.currentTarget) }, c)));
@@ -642,7 +661,7 @@ function route() {
   const hsh = location.hash;
   if (hsh.startsWith('#ahits=')) { importFromLink(hsh.slice(7)); return; }
   if (hsh === '#/ehtseg-eh') { renderParent(); return; }
-  const m = hsh.match(/^#\/([fbh]-\d-\d)$/);   // f — физик, b — биологи, h — хими
+  const m = hsh.match(/^#\/([fbhm]-\d-\d+)$/);
   if (m) { renderLesson(m[1]); return; }
   renderHome();
 }

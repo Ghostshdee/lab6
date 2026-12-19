@@ -11,6 +11,26 @@
 }
 .theme-fizik { --mid: #f0517e; --a: var(--fiz-a); --b: var(--fiz-b); --accent: var(--fiz-b); --tint: #eef3ff; }
 .theme-himi { --mid: #4f7dff; --a: var(--him-a); --b: var(--him-b); --accent: var(--him-a); --tint: #f1edff; }
+.theme-matematik { --a: #842043; --mid: #951d48; --b: #7e3030; --accent: #91183f; --tint: #ffedf1; }
+.theme-matematik .lesson-card.soon { opacity: 1; }
+.theme-matematik .l-head h1, .theme-matematik .side-l, .theme-matematik .lc-body, .theme-matematik .bubble { overflow-wrap: anywhere; }
+.theme-matematik .stage-wrap { width: 100%; }
+.theme-matematik .lab-panel { grid-template-columns: minmax(0, 1fr); }
+.theme-matematik .classify-row .choice { font-size: 1.1rem; }
+.theme-matematik .stage canvas { cursor: pointer; }
+.math-top, .math-log, .math-tick { position: absolute; left: 50%; transform: translateX(-50%); color: white; font-weight: 900; text-align: center; }
+.math-top, .math-log { width: 96%; font-size: clamp(.88rem, 2.7vw, 1.12rem); }
+.math-top { top: 4%; }
+.math-tag { position: absolute; top: 17%; transform: translateX(-50%); background: #ffdf81; color: #172243; border-radius: 10px; min-width: 38px; font: 900 1.05rem/1.55 system-ui; text-align: center; }
+.math-pattern { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-radius: 12px; background: var(--tint); padding: 6px 0; }
+.math-pattern span { text-align: center; font-size: .88rem; }
+.math-pattern b { display: block; }
+.math-pattern .current { background: var(--accent); color: white; border-radius: 8px; }
+.math-tick { top: 69%; font-variant-numeric: tabular-nums; font-size: clamp(.8rem, 2.65vw, 1.2rem); letter-spacing: -.04em; }
+.math-log { bottom: 4%; background: #101931; border-radius: 12px; padding: 6px 2px; }
+.math-feedback { min-height: 1.5em; font-weight: 700; }
+.theme-matematik .math-check { padding-inline: 3px; }
+.math-next, .math-jump { grid-column: 1 / -1; }
 /* биологи: цагаан бичиг тод харагдахаар гүн ногоон; бичвэрийн өнгө (accent) 5,4:1 тодролтой */
 .theme-biologi { --mid: #22a36d; --a: var(--bio-a); --b: var(--bio-b); --accent: #157a42; --tint: #e8f6ec; }
 
@@ -145,6 +165,7 @@ p { margin: 0 0 .6em; }
 .lesson-main { min-width: 0; padding-bottom: 96px; }   /* Аавын хөвөгч товч доод агуулгыг халхлахгүй */
 .l-head { position: relative; margin: 12px 12px 0; padding: 18px 18px 14px; border-radius: 24px; color: #fff; background: linear-gradient(120deg, var(--a) 0%, var(--mid) 48%, var(--b) 100%); box-shadow: 0 10px 30px color-mix(in srgb, var(--b) 30%, transparent); }
 .head-img { position: absolute; right: 16px; top: 16px; width: 110px; height: 110px; border-radius: 26px; object-fit: cover; background: #fff; border: 3px solid rgba(255, 255, 255, .85); box-shadow: 0 10px 24px rgba(0, 0, 0, .2); transform: rotate(3deg); }
+.topic-symbol { display: grid; place-items: center; font-size: 2.2rem; background: linear-gradient(145deg, #fff, var(--tint)); }
 .l-head:has(.head-img) .l-crumbs, .l-head:has(.head-img) h1, .l-head:has(.head-img) .l-meta { padding-right: 124px; }
 @media (max-width: 560px) { .head-img { width: 72px; height: 72px; border-radius: 18px; } .l-head:has(.head-img) .l-crumbs, .l-head:has(.head-img) h1, .l-head:has(.head-img) .l-meta { padding-right: 80px; } }
 .l-crumbs { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: .9rem; opacity: .95; margin-bottom: 6px; }

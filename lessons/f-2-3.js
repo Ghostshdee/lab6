@@ -70,7 +70,7 @@ function crateMap() {
   });
 }
 
-function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
+function mount({ stage, overlay, panel, completeLab, fmt, sfx, scraper }) {
   const scr = scraper();   // гулсах чимээ
   // гадаргуу бүрийн чимээ: давтамж, Q, хүч (мөс исгэрнэ, элсэн цаас хоржигноно)
   const SND = { ice: [5200, 0.5, 0.35], wood: [900, 1.2, 0.9], carpet: [420, 0.7, 0.6], sand: [2600, 0.4, 1] };
@@ -137,8 +137,9 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
   let mode = 'pull', surf = 'wood', m = 2, F = 0;
   let x = X0, v = 0, moving = false, f = 0, atEnd = false, pushX = X0, pushed = false;
   const found = {};   // татах: `${гадаргуу}-${масс}` → хөдөлгөхөд хэрэгтэй хүч
-  const slid = {};    // түлхэх: гадаргуу → гулссан зай
-  const celebrated = new Set();
+  const slid = {};    // түлхэх: гадаргуу ба масс → гулссан зай
+  const trials = new Set();   // Таамагласны дараа хэмжсэн гадаргуу, массын хосууд.
+  let guess = '', conclusion = '';
   let holdUntil = 0, holdMsg = '';   // түр харуулах мэдэгдэл
   const flash = (msg, ms = 2600) => { holdMsg = msg; holdUntil = performance.now() + ms; };
 
@@ -153,7 +154,9 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
     if (mode === 'pull') { F = 0; forceS.set(0); }
     disks.forEach((d, i) => { d.visible = i < m - 1; });
     meter.visible = mode === 'pull';
+    holdUntil = 0;
     paint(true);
+    drawTable();
   }
 
   function stepPull(dt) {
@@ -163,7 +166,9 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
         moving = true;
         const key = `${surf}-${m}`;
         // Гулсуурыг хурдан чирсэн ч жинхэнэ босгыг бичнэ.
-        if (found[key] == null) { found[key] = Math.round(fs); drawTable(); }
+        found[key] = Math.round(fs);
+        if (guess) trials.add(key);
+        drawTable();
         flash(`🚀 Хөдөлж эхэллээ! ${SURF[surf].name} дээр ${m} кг хайрцгийг ${Math.round(fs)} Н хүч хөдөлгөдөг.`);
         sfx.pop();
       } else { f = F; v = 0; return; }
@@ -179,9 +184,9 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
     const fk = SURF[surf].uk * m * G;
     f = fk;
     v -= (fk / m) * dt;
-    if (v <= 0) { v = 0; moving = false; f = 0; slid[surf] = x - pushX; drawTable(); return; }
+    if (v <= 0) { v = 0; moving = false; f = 0; slid[`${surf}-${m}`] = x - pushX; drawTable(); return; }
     x += v * dt;
-    if (x >= XEND) { x = XEND; v = 0; moving = false; atEnd = true; f = 0; slid[surf] = x - pushX; drawTable(); }
+    if (x >= XEND) { x = XEND; v = 0; moving = false; atEnd = true; f = 0; slid[`${surf}-${m}`] = x - pushX; drawTable(); }
   }
 
   // ── самбар ──
@@ -191,37 +196,75 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
 
   const modeTabs = h('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Туршилтын горим' });
   const surfRow = h('div', { class: 'surf-row', role: 'group', 'aria-label': 'Гадаргуу' });
-  const massS = slider({ label: 'Хайрцгийн масс', min: 1, max: 5, step: 1, value: m, unit: 'кг', onInput: val => { touched(); m = val; reset(); } });
-  const forceS = slider({ label: 'Татах хүч', min: 0, max: 50, step: 1, value: 0, unit: 'Н', onInput: val => { touched(); F = val; sfx.tick(); } });
-  const pushBtn = button('👋 Түлхэх', () => { touched(); if (moving) return; if (pushed || atEnd) { x = X0; atEnd = false; } pushX = x; v = PUSH_V; moving = true; pushed = true; sfx.whoosh(); }, 'btn primary');
-  const resetBtn = button('↺ Эхнээс', () => { touched(); reset(); }, 'btn ghost');
+  const massS = slider({ label: 'Хайрцгийн масс', min: 1, max: 5, step: 1, value: m, unit: 'кг', onInput: val => { m = val; reset(); } });
+  const forceS = slider({ label: 'Татах хүч', min: 0, max: 50, step: 1, value: 0, unit: 'Н', onInput: val => { F = val; holdUntil = 0; sfx.tick(); } });
+  const pushBtn = button('👋 Түлхэх', () => { if (moving) return; if (pushed || atEnd) { x = X0; atEnd = false; } pushX = x; v = PUSH_V; moving = true; pushed = true; sfx.whoosh(); }, 'btn primary');
+  const resetBtn = button('↺ Эхнээс', reset, 'btn ghost');
   const stats = h('div', { class: 'stats' });
   const tableBox = h('div', { class: 'disc' });
 
+  const challenge = h('div', { class: 'classify', 'aria-live': 'polite' });
+  function drawChallenge() {
+    challenge.hidden = mode !== 'pull';
+    if (challenge.hidden) return;
+    if (conclusion) {
+      challenge.replaceChildren(h('p', { class: 'good-line' }, conclusion));
+      return;
+    }
+    const choices = choose => h('div', { class: 'classify-row' },
+      ...['Мөсөн дээр', 'Модон дээр', 'Адилхан'].map(t => button(t, () => choose(t), 'choice')));
+    if (!guess) {
+      challenge.replaceChildren(
+        h('p', { class: 'classify-q' }, 'Таамаглаарай. Аль гадаргуу дээр хайрцгийг хөдөлгөхөд илүү их хүч хэрэгтэй бол?'),
+        choices(t => { guess = t; drawChallenge(); }));
+      return;
+    }
+    const ice = `ice-${m}`, wood = `wood-${m}`;
+    const pending = [ice, wood].filter(k => !trials.has(k));
+    if (pending.length) {
+      const where = pending.length === 2 ? 'мөс, модон дээр тус тус' : pending[0] === ice ? 'мөсөн дээр' : 'модон дээр';
+      challenge.replaceChildren(h('p', { class: 'classify-q' }, `Чи «${guess}» гэж таамаглалаа. ${m} кг хайрцгийг ${where} хөдөлтөл нь татаарай.`));
+      return;
+    }
+    const data = `${m} кг хайрцаг мөсөн дээр ${found[ice]} Н, модон дээр ${found[wood]} Н хүчээр хөдөлж эхэллээ.`;
+    const feedback = h('p', { class: 'bad-line' });
+    challenge.replaceChildren(
+      h('p', { class: 'classify-q' }, `${data} Аль гадаргуу дээр илүү их хүч хэрэгтэй байв?`),
+      choices(t => {
+        if (t !== 'Модон дээр') {
+          feedback.textContent = 'Хэмжсэн хоёр тоогоо харьцуулаад ихийг нь сонгоорой.';
+          sfx.bad();
+          return;
+        }
+        conclusion = `✓ ${data} Модон дээр үрэлт их тул илүү хүч хэрэгтэй.`;
+        drawChallenge();
+        completeLab();
+      }), feedback);
+  }
+
   function drawTabs() {
     modeTabs.replaceChildren(...[['pull', 'Татах', 'динамометрээр'], ['push', 'Түлхэх', 'гулсуулах']].map(([k, t, sub]) =>
-      h('button', { class: 'seg' + (mode === k ? ' on' : ''), role: 'tab', 'aria-selected': String(mode === k), type: 'button', onclick: () => { touched(); mode = k; drawTabs(); layout(); reset(); drawTable(); } }, t, h('small', null, sub))));
+      h('button', { class: 'seg' + (mode === k ? ' on' : ''), role: 'tab', 'aria-selected': String(mode === k), type: 'button', onclick: () => { mode = k; drawTabs(); layout(); reset(); } }, t, h('small', null, sub))));
   }
   function drawSurf() {
-    surfRow.replaceChildren(...ORDER.map(k => h('button', { class: 'surf' + (surf === k ? ' on' : ''), type: 'button', 'aria-pressed': String(surf === k), onclick: () => { touched(); setSurface(k); drawSurf(); } },
+    surfRow.replaceChildren(...ORDER.map(k => h('button', { class: 'surf' + (surf === k ? ' on' : ''), type: 'button', 'aria-pressed': String(surf === k), onclick: () => { setSurface(k); drawSurf(); } },
       h('i', { style: `background:${SURF[k].dot}` }), SURF[k].name)));
   }
   function layout() {
     forceS.hidden = mode !== 'pull';
-    pushBtn.hidden = mode !== 'push';
+    pushBtn.style.display = mode === 'push' ? '' : 'none';
   }
   function drawTable() {
     const pull = mode === 'pull';
     const rows = ORDER.map(k => {
-      const val = pull ? found[`${k}-${m}`] : slid[k];
+      const val = pull ? found[`${k}-${m}`] : slid[`${k}-${m}`];
       return h('tr', { class: surf === k ? 'on' : null }, h('td', null, h('i', { style: `background:${SURF[k].dot}` }), SURF[k].name),
         h('td', null, val == null ? '?' : pull ? `${val} Н` : `${fmt(val, 1)} м`));
     });
-    const done = ORDER.every(k => (pull ? found[`${k}-${m}`] : slid[k]) != null);
-    const doneKey = `${mode}-${m}`;
-    if (done && !celebrated.has(doneKey)) { celebrated.add(doneKey); sfx.star(); }
+    const done = ORDER.every(k => (pull ? found[`${k}-${m}`] : slid[`${k}-${m}`]) != null);
+    drawChallenge();
     tableBox.replaceChildren(
-      h('table', null, h('thead', null, h('tr', null, h('th', null, 'Гадаргуу'), h('th', null, pull ? `Хөдөлгөхөд хэрэгтэй хүч (${m} кг)` : 'Гулссан зай'))), h('tbody', null, ...rows)),
+      h('table', null, h('thead', null, h('tr', null, h('th', null, 'Гадаргуу'), h('th', null, pull ? `Хөдөлгөхөд хэрэгтэй хүч (${m} кг)` : `Гулссан зай (${m} кг)`))), h('tbody', null, ...rows)),
       h('p', { class: 'disc-note' }, done
         ? (pull ? '🎉 Олчихлоо! Барзгар гадаргуу дээр хөдөлгөхөд илүү их хүч хэрэгтэй байна.' : '🎉 Олчихлоо! Мөсөн дээр хамгийн хол, элсэн цаасан дээр хамгийн ойр гулслаа.')
         : (pull ? 'Хүчийг 1 Н-оор нэмж, хайрцаг хөдөлж эхлэх мөчийг ол. Дараа нь гадаргуугаа солиорой.' : 'Гадаргуу бүр дээр түлхээд хэр хол гулсахыг харьцуул.')));
@@ -249,9 +292,9 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
       if (atEnd) msg = 'Замын төгсгөлд хүрлээ. «↺ Эхнээс» дараарай.';
       else if (!moving && F === 0) msg = 'Хайрцаг зогсож байна. Татах хүчээ аажмаар нэмээрэй.';
       else if (!moving) msg = `Хөдлөхгүй байна: үрэлт ${F} Н нь татах хүчтэй тэнцэж байна.`;
-      else if (Math.abs(F - fk) < 0.5) msg = 'Жигд хөдөлж байна: татах хүч ≈ үрэлтийн хүч.';
-      else if (F > fk) msg = 'Хурдасч байна: татах хүч үрэлтээс их.';
-      else msg = 'Удааширч байна: үрэлт татах хүчээс их.';
+      else if (Math.abs(F - fk) < 1e-9) msg = 'Жигд хөдөлж байна. Татах хүч үрэлтийн хүчтэй тэнцүү байна.';
+      else if (F > fk) msg = 'Татах хүч үрэлтээс их тул хурдалж байна.';
+      else msg = 'Удааширч байна. Үрэлтийн хүч татах хүчээс их байна.';
     } else {
       if (moving) msg = `Гулсаж байна… үрэлт хурдыг багасгаж байна (${fmt(v, 1)} м/с).`;
       else if (pushed) msg = `Зогслоо: ${fmt(x - pushX, 1)} м гулслаа. Өөр гадаргууг туршаарай.`;
@@ -274,13 +317,10 @@ function mount({ stage, overlay, panel, touched, fmt, sfx, scraper }) {
   const statBox = (l, val, cls) => h('div', { class: 'stat-box ' + cls }, h('span', null, l), h('b', null, val));
 
   drawTabs(); drawSurf(); layout();
-  panel.append(modeTabs, surfRow, h('div', { class: 'ctl-grid' }, massS, forceS), h('div', { class: 'row' }, pushBtn, resetBtn), stats, tableBox);
+  panel.append(modeTabs, challenge, surfRow, h('div', { class: 'ctl-grid' }, massS, forceS), h('div', { class: 'row' }, pushBtn, resetBtn), stats, tableBox);
   setSurface('wood');
-  drawTable();
 
-  S.controls.addEventListener('start', touched);
   S.onPick(() => [crate, slab], hit => {
-    touched();
     flash(hit.object === crate
       ? `Хайрцаг: ${m} кг, жин нь ойролцоогоор ${m * G} Н. Хүнд байх тусам үрэлт их.`
       : `${SURF[surf].name}: ${SURF[surf].us < 0.3 ? 'гөлгөр — үрэлт бага.' : 'барзгар — үрэлт их.'}`);
@@ -313,7 +353,7 @@ export default {
   ],
   lab: {
     alt: 'Өөр өөр гадаргуу дээр динамометрээр татах, түлхэх хайрцгийн 3D загвар',
-    hint: 'Эхлээд **Татах** горимд хүчээ 1 Н-оор нэмж, хайрцаг хэдэн ньютонд хөдөлж эхлэхийг ол. Дараа нь гадаргуу, жингээ солиод дахин туршаарай!',
+    hint: '**Татах** горимд эхлээд таамаглаарай. Хайрцгийн массыг өөрчлөлгүй мөсөн дээр, дараа нь модон дээр татаарай. Хүчээ 1 Н-оор нэмж үзээрэй. Таамаг зөрсөн ч хэмжилтээсээ зөв дүгнэлт хийвэл од авна!',
     mount,
   },
   concepts: [

@@ -60,7 +60,7 @@ function starShape(r1, r2) {
   return shape;
 }
 
-function mount({ stage, overlay, panel, touched, fmt, sfx }) {
+function mount({ stage, overlay, panel, completeLab, fmt, sfx }) {
   const S = makeStage(stage, { pos: VIEW.oilt.pos, target: VIEW.oilt.target, minDist: 2, maxDist: 12, bg: 0x070b1f, fov: 42 });
   const { scene, camera, controls, renderer } = S;
   scene.fog = null;
@@ -156,7 +156,25 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
 
   // ── төлөв ──
   let mode = 'oilt', s = 10, a = 160, on = true, lamp = true, view = 'oilt', anim = null;
-  const hit = {}, got = {}, cheered = {};
+  const hit = {}, got = {};
+  const conclusion = h('div', { class: 'classify', hidden: true });
+  function showConclusion() {
+    if (!conclusion.hidden || !STARS.every((_, i) => hit[i]) || !GOALS.every(g => got[g.k])) return;
+    conclusion.hidden = false;
+    const feedback = h('p', { 'aria-live': 'polite' });
+    conclusion.append(
+      h('p', { class: 'classify-q' }, 'Хэмжилтээ харьцуулаарай. Модыг чийдэнд ойртуулахад сүүдэр яаж өөрчлөгдсөн бэ?'),
+      h('div', { class: 'classify-row' }, ...['Багассан', 'Томорсон', 'Хэвээр'].map(t => button(t, () => {
+        if (t === 'Томорсон') {
+          conclusion.replaceChildren(h('p', { class: 'good-line' }, '✓ Зөв! Модыг чийдэнд ойртуулахад сүүдэр томорсон.'));
+          completeLab();
+        } else {
+          feedback.className = 'bad-line';
+          feedback.textContent = 'Мод чийдэнгээс 120 см, дараа нь 60 см зайд байхад сүүдэр хэд дахин том байсныг харьцуулаарай.';
+          sfx.bad();
+        }
+      }, 'choice'))), feedback);
+  }
   const shadowH = () => OBJ * DIST / a;
   const num = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : fmt(v, 1));
 
@@ -166,22 +184,21 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   overlay.append(chip, big);
   const tabs = h('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Туршилтын горим' });
   const mirrorS = slider({ label: 'Толийг эргүүлэх', min: -40, max: 40, step: 1, value: s, unit: '°', fmtv: v => (v > 0 ? '+' : '') + v,
-    onInput: v => { touched(); s = v; if (v % 5 === 0) sfx.tick(); apply(); } });
+    onInput: v => { s = v; if (v % 5 === 0) sfx.tick(); apply(); } });
   const distS = slider({ label: 'Чийдэнгээс мод хүртэл', min: 50, max: 230, step: 10, value: a, unit: 'см',
-    onInput: v => { touched(); a = v; sfx.tick(); apply(); } });
-  const torchBtn = button('🔦 Гэрэл унтраах', () => { touched(); on = !on; sfx.switch(); apply(); }, 'btn ghost');
-  const lampBtn = button('💡 Чийдэн унтраах', () => { touched(); lamp = !lamp; sfx.switch(); apply(); }, 'btn ghost');
+    onInput: v => { a = v; sfx.tick(); apply(); } });
+  const torchBtn = button('🔦 Гэрэл унтраах', () => { on = !on; sfx.switch(); apply(); }, 'btn ghost');
+  const lampBtn = button('💡 Чийдэн унтраах', () => { lamp = !lamp; sfx.switch(); apply(); }, 'btn ghost');
   const tableBox = h('div', { class: 'disc' });
 
   function drawTabs() {
     tabs.replaceChildren(...[['oilt', '🪞 Ойлт', 'толиор од онох'], ['suuder', '🌑 Сүүдэр', 'сүүдрийн хэмжээ']].map(([k, t, sub]) =>
       h('button', { class: 'seg' + (mode === k ? ' on' : ''), role: 'tab', 'aria-selected': String(mode === k), type: 'button',
-        onclick: () => { if (mode === k) return; touched(); mode = k; drawTabs(); goView(k); apply(); } }, t, h('small', null, sub))));
+        onclick: () => { if (mode === k) return; mode = k; drawTabs(); goView(k); apply(); } }, t, h('small', null, sub))));
   }
   function drawTable() {
     if (mode === 'oilt') {
       const n = STARS.filter((_, i) => hit[i]).length;
-      if (n === STARS.length && !cheered.oilt) { cheered.oilt = true; setTimeout(() => sfx.star(), 250); }
       tableBox.replaceChildren(
         h('table', null, h('thead', null, h('tr', null, h('th', null, 'Од'), h('th', null, 'Тусгал'), h('th', null, 'Ойлт'), h('th', null, `Онов (${n}/3)`))),
           h('tbody', null, ...STARS.map((st, i) => h('tr', { class: s === st.s ? 'on' : null }, h('td', null, `★ ${i + 1}`),
@@ -191,7 +208,6 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
           : 'Өнцгийг толинд перпендикуляр тасархай шугам — нормалаас хэмждэг. Шар нум — тусгал, ногоон нум — ойлт.'));
     } else {
       const n = GOALS.filter(g => got[g.k]).length;
-      if (n === GOALS.length && !cheered.suuder) { cheered.suuder = true; setTimeout(() => sfx.star(), 250); }
       tableBox.replaceChildren(
         h('table', null, h('thead', null, h('tr', null, h('th', null, 'Зорилт'), h('th', null, 'Чийдэнгээс мод'), h('th', null, `Болсон (${n}/3)`))),
           h('tbody', null, ...GOALS.map(g => h('tr', { class: a === g.a ? 'on' : null }, h('td', null, `${g.k} дахин (${OBJ * g.k} см)`),
@@ -255,15 +271,13 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
       } else msg = `Мод чийдэнгээс ${a} см, дэлгэц 240 см-т. 240 ÷ ${a} ≈ ${num(k)} → сүүдэр ${num(H)} см.`;
     }
     if (msg !== lastMsg) { chip.textContent = msg; lastMsg = msg; }
-    drawTable();
+    drawTable(); showConclusion();
   }
 
-  panel.append(tabs, mirrorS, distS, h('div', { class: 'row' }, torchBtn, lampBtn), tableBox);
+  panel.append(tabs, mirrorS, distS, h('div', { class: 'row' }, torchBtn, lampBtn), tableBox, conclusion);
   drawTabs(); apply();
 
-  controls.addEventListener('start', touched);
   S.onPick(() => [torch, mirror, ...stars.map(st => st.m), bulb, tree, screen], hitObj => {
-    touched();
     const o = hitObj.object;
     if (torch.children.includes(o)) { on = !on; sfx.switch(); apply(); return; }
     if (o === bulb) { lamp = !lamp; sfx.switch(); apply(); return; }
@@ -301,7 +315,7 @@ export default {
   ],
   lab: {
     alt: 'Толиор гар чийдэнгийн цацрагийг ойлгож од онох, чийдэн ба дэлгэцийн хооронд модны сүүдрийг хэмжих 3D загвар',
-    hint: '**🪞 Ойлт:** толийг эргүүлж, цацрагаар 3 одыг оноорой — шар ба ногоон нумын тоог харьцуул. **🌑 Сүүдэр:** модыг чийдэнд ойртуулж, холдуулж сүүдрийг 2, 3, 4 дахин том болгоорой!',
+    hint: '**🪞 Ойлт:** толийг эргүүлж, цацрагаар 3 одыг оноорой — шар ба ногоон нумын тоог харьцуул. **🌑 Сүүдэр:** модыг чийдэнд ойртуулж, холдуулж сүүдрийг 2, 3, 4 дахин том болгоорой! Хоёр хүснэгтээ бөглөөд дүгнэлтээ зөв сонговол од авна.',
     mount,
   },
   concepts: [

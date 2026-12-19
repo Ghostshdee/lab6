@@ -52,7 +52,7 @@ function sign(txt) {
 }
 const tube = (pts, r, mat) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, r, 8), mat);
 
-function mount({ stage, overlay, panel, touched, sfx }) {
+function mount({ stage, overlay, panel, completeLab, sfx }) {
   const S = makeStage(stage, { pos: [-0.25, 2.7, 3.7], target: [-0.4, 0.25, 0.05], minDist: 1.8, maxDist: 10, bg: 0x0b1030, fov: 42 });
   const { scene } = S;
   scene.fog = null;
@@ -171,7 +171,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   }
 
   // ── төлөв ──
-  let key = null, sample = null, closed = false, broken = false, lifted = false, busy = false, flatK = 1, bright = 0, celebrated = false;
+  let key = null, sample = null, closed = false, broken = false, lifted = false, busy = false, flatK = 1, bright = 0;
   const res = {}, sorted = {};
   ORDER.forEach(k => { res[k] = {}; });
   let shards = [], anims = [];
@@ -183,16 +183,16 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const big = h('div', { class: 'stage-big' }, h('small', null, 'Чийдэн'), h('b', { style: 'font-size:1.2rem' }));   // үг багтахаар жижиг
   overlay.append(chip, big);
   const matGrid = h('div', { class: 'mat-grid', role: 'group', 'aria-label': 'Материал' });
-  const swBtn = button('⚡ Залгах', () => { touched(); toggleSwitch(); }, 'btn');
-  const magBtn = button('🧲 Соронз', () => { touched(); magnetTest(); }, 'btn ghost');
-  const hamBtn = button('🔨 Алх', () => { touched(); hammerTest(); }, 'btn ghost');
+  const swBtn = button('⚡ Залгах', () => { toggleSwitch(); }, 'btn');
+  const magBtn = button('🧲 Соронз', () => { magnetTest(); }, 'btn ghost');
+  const hamBtn = button('🔨 Алх', () => { hammerTest(); }, 'btn ghost');
   const ask = h('div', { class: 'classify' });
   const tableBox = h('div', { class: 'disc' });
   const say = t => { chip.textContent = t; };
 
   function drawMats() {
     matGrid.replaceChildren(...ORDER.map(k => h('button', { class: 'mat' + (k === key ? ' on' : '') + (sorted[k] ? ' done' : ''), type: 'button', 'aria-pressed': String(k === key),
-      onclick: () => { touched(); if (!busy) select(k); } }, h('i', { style: `background:${MATS[k].dot}` }), MATS[k].name, sorted[k] ? ' ✓' : '')));
+      onclick: () => { if (!busy) select(k); } }, h('i', { style: `background:${MATS[k].dot}` }), MATS[k].name, sorted[k] ? ' ✓' : '')));
   }
   function drawAsk(msg) {
     if (!key) { ask.replaceChildren(h('p', { class: 'muted small' }, 'Материал сонгоод ⚡ 🧲 🔨 туршилтаар шалгаарай.')); return; }
@@ -201,7 +201,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
       h('p', { class: 'classify-q' }, `«${m.name}» — металл уу, металл биш үү?`),
       h('div', { class: 'classify-row' }, ...Object.entries(KIND).map(([k, t]) => h('button', { class: 'choice' + (sorted[key] && m.kind === k ? ' ok' : ''), type: 'button', disabled: sorted[key] ? true : null,
         onclick: () => {
-          touched();
+          if (!Object.keys(res[key]).length) { drawAsk('Эхлээд чийдэн, соронз, алх гурвын аль нэгээр шалгаарай.'); return; }
           if (k === m.kind) { sorted[key] = true; sfx.ok(); drawMats(); drawTable(); drawAsk(`✓ Зөв! ${m.name} — ${t.toLowerCase()}.`); }
           else { sfx.bad(); drawAsk(wrong(key)); }
         } }, t))),
@@ -216,7 +216,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   }
   function drawTable() {
     const n = ORDER.filter(k => sorted[k]).length;
-    if (n === ORDER.length && !celebrated) { celebrated = true; setTimeout(() => sfx.star(), 250); }
+    if (n === ORDER.length) completeLab();
     tableBox.replaceChildren(
       // утсанд багтахаар 3 багана: туршилтын дүн нэг нүдэнд
       h('table', null, h('thead', null, h('tr', null, h('th', null, 'Материал'), h('th', null, 'Туршилтын дүн'), h('th', null, `Бүлэг (${n}/${ORDER.length})`))),
@@ -315,9 +315,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   say('Материал сонгоод хэлхээнд холбож, ⚡ 🧲 🔨 туршилтаар шалгаарай.');
   big.lastChild.textContent = 'Унтарсан';
 
-  S.controls.addEventListener('start', touched);
   S.onPick(() => [lever, swBase, magnet, hammer, bulbGlass, battery, sample].filter(Boolean), hit => {
-    touched();
     const o = hit.object, inG = g => { let p = o; while (p) { if (p === g) return true; p = p.parent; } return false; };
     if (inG(lever) || o === swBase) toggleSwitch();
     else if (inG(magnet)) magnetTest();
@@ -364,7 +362,7 @@ export default {
   ],
   lab: {
     alt: 'Батарей, чийдэн бүхий хэлхээ, соронз, алхаар 9 материалыг туршиж металл, металл биш гэж ангилах 3D загвар',
-    hint: 'Материал сонгоод **⚡ Залгах** — чийдэн асах уу? **🧲 Соронз**, **🔨 Алх**-аар ч шалга. Дараа нь «металл уу, металл биш үү?» гэсэн асуултад хариулаарай. Анхаар: нэг материал чамайг төөрөгдүүлж магадгүй!',
+    hint: 'Материал бүрийг **⚡ Залгах**, **🧲 Соронз**, **🔨 Алх** гурвын аль нэгээр шалгаарай. Эргэлзвэл өөр аргаар давхар туршаарай. Есөн материалыг металл, металл биш гэж зөв ангилбал од авна.',
     mount,
   },
   concepts: [

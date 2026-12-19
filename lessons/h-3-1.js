@@ -55,7 +55,7 @@ function label(size = 0.46) {
   return sp;
 }
 
-function mount({ stage, overlay, panel, touched, fmt, sfx }) {
+function mount({ stage, overlay, panel, completeLab, fmt, sfx }) {
   const VIEW = VIEWS[window.innerWidth < 700 ? 'narrow' : 'wide'];
   const S = makeStage(stage, { pos: VIEW.pos, target: VIEW.target, minDist: 2, maxDist: 10, bg: 0x0b1333, fov: 42 });
   const { scene } = S;
@@ -135,7 +135,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   writeDisp('--');
 
   // ── төлөв ──
-  let key = null, celebrated = false, move = null;
+  let key = null, move = null;
   const measured = {}, sorted = {};
 
   // ── самбар ──
@@ -143,14 +143,14 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   const big = h('div', { class: 'stage-big' }, h('small', null, 'pH'), h('b', null, '—'));
   overlay.append(chip, big);
   const matGrid = h('div', { class: 'mat-grid', role: 'group', 'aria-label': 'Бодис' });
-  const measureBtn = button('🧪 pH хэмжих', () => { touched(); measure(); }, 'btn');
+  const measureBtn = button('🧪 pH хэмжих', () => { measure(); }, 'btn');
   const ask = h('div', { class: 'classify' });
   const tableBox = h('div', { class: 'disc' });
   const say = t => { chip.textContent = t; };
 
   function drawMats() {
     matGrid.replaceChildren(...ORDER.map(k => h('button', { class: 'mat' + (k === key ? ' on' : '') + (sorted[k] ? ' done' : ''), type: 'button', 'aria-pressed': String(k === key),
-      onclick: () => { touched(); select(k); } }, h('i', { style: `background:${SUBS[k].dot}` }), SUBS[k].name, sorted[k] ? ' ✓' : '')));
+      onclick: () => { select(k); } }, h('i', { style: `background:${SUBS[k].dot}` }), SUBS[k].name, sorted[k] ? ' ✓' : '')));
   }
   function drawAsk(msg) {
     if (!key) { ask.replaceChildren(h('p', { class: 'muted small' }, 'Аяга сонгоод «🧪 pH хэмжих» дар.')); return; }
@@ -161,8 +161,13 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
       h('p', { class: 'classify-q' }, `«${s.name}» — pH ${v}. Ямар уусмал вэ?`),
       h('div', { class: 'classify-row' }, ...Object.entries(KIND).map(([k, t]) => h('button', { class: 'choice' + (sorted[key] && s.kind === k ? ' ok' : ''), type: 'button', disabled: sorted[key] ? true : null,
         onclick: () => {
-          touched();
-          if (k === s.kind) { sorted[key] = true; sfx.ok(); drawMats(); drawTable(); drawAsk(`✓ Зөв! ${s.name} — ${t.toLowerCase()}. ${s.note}`); celebrate(); }
+          if (k === s.kind) {
+            sorted[key] = true; sfx.ok(); drawMats(); drawTable(); drawAsk(`✓ Зөв! ${s.name} — ${t.toLowerCase()}. ${s.note}`);
+            if (ORDER.every(id => sorted[id])) {
+              say('🎉 9/9! Шатлал дүүрлээ. Зүүн талд хүчил, голд саармаг, баруун талд суурь байна.');
+              completeLab();
+            }
+          }
           else { sfx.bad(); drawAsk(`✗ Дахин бод: pH ${v} — ${cmp(s.ph)}. pH 7-оос бага бол хүчиллэг, яг 7 бол саармаг, 7-оос их бол суурилаг.`); }
         } }, t))),
       msg ? h('p', { class: msg.startsWith('✓') ? 'good-line' : 'bad-line' }, msg) : null].filter(Boolean));
@@ -178,11 +183,6 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
       h('p', { class: 'disc-note' }, n === ORDER.length
         ? '🎉 Бүгдийг зөв ангиллаа! Хүчиллэг: нимбэг, цуу, кола, айраг (pH < 7). Саармаг: ус, хоолны давсны уусмал (7). Суурилаг: сод, саван, шохойн ус (pH > 7).'
         : 'Бодис бүрийн pH-ийг хэмжээд ангил. Хэмжсэн бодис шатлал дээр хаана байрлахыг ажигла!'));
-  }
-  function celebrate() {
-    if (celebrated || ORDER.some(k => !sorted[k])) return;
-    celebrated = true; setTimeout(() => sfx.star(), 250);
-    say('🎉 9/9! Шатлал дүүрлээ: зүүн талд хүчил, голд саармаг, баруун талд суурь.');
   }
   // Мэдрэгчийг гурван хэсэгтэй замаар зөөнө: дээш өргөх → хөндлөн → доош буулгах
   function moveTo(to, done) {
@@ -223,9 +223,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   say('Аяга сонгоод «🧪 pH хэмжих» дар. pH < 7 — хүчиллэг, 7 — саармаг, > 7 — суурилаг.');
   drawMats(); drawAsk(); drawTable();
 
-  S.controls.addEventListener('start', touched);
   S.onPick(() => [...Object.values(cups), pen, board], hitObj => {
-    touched();
     let o = hitObj.object;
     while (o && !o.userData.k && o.parent) o = o.parent;
     const k = o && o.userData.k;
@@ -274,7 +272,7 @@ export default {
     mount,
   },
   concepts: [
-    { icon: '🍋', title: 'Хүчил', text: 'Нимбэг, цуу, тараг, айраг **исгэлэн** амттай — тэдгээрт **хүчил** бий. Хүнсний сул хүчил аюулгүй, харин лабораторийн хүчтэй хүчил арьс түлдэг — **идэмхий**.' },
+    { icon: '🍋', title: 'Хүчил', text: 'Нимбэг, цуу, тараг, айраг **исгэлэн** амттай — тэдгээрт **хүчил** бий. Нимбэгний шүүс, хүнсний цууг хоолонд бага хэмжээгээр хэрэглэхэд аюулгүй. Их хэмжээгээр байнга хэрэглэвэл шүдний паалангийн гадаргууг гэмтээж болно. Нүдэнд орвол хорсоно. Лабораторийн хүчтэй хүчил **идэмхий** тул арьс түлж болно.' },
     { icon: '🧼', title: 'Суурь', text: 'Саван, сод, шохойн ус — **суурь** (шүлт). Суурь гарт **гулгамтгай** санагддаг. Хүчтэй суурь ч хүчил шиг идэмхий — амсаж, гараар хүрч шалгахгүй!' },
     { icon: '💧', title: 'Саармаг бодис', text: 'Цэвэр ус, хоолны давсны уусмал хүчиллэг ч биш, суурилаг ч биш — **саармаг**.' },
     { icon: '📏', title: 'pH-ийн шатлал', text: 'Уусмал хэр хүчиллэг, суурилаг болохыг **pH** гэдэг **0–14** тоогоор хэмжинэ: **pH < 7 — хүчиллэг**, **pH = 7 — саармаг**, **pH > 7 — суурилаг**. 7-оос хол байх тусам хүчтэй. Лабораторийн тоо ойролцоо — сорьц бүрт бага зэрэг өөр байдаг.' },
@@ -331,13 +329,17 @@ export default {
       } },
     ],
     mid: [
-      { key: 'm1', title: 'Хамгийн хүчтэй нь', gen: R => {
-        const set = R.shuffle([...ITEMS]).slice(0, 3), acid = R.pick([true, false]);
-        const best = set.reduce((a, b) => (acid ? (b.p < a.p ? b : a) : (b.p > a.p ? b : a)));
+      { key: 'm1', title: 'pH-ийг харьцуулъя', gen: R => {
+        const set = R.shuffle([...ITEMS]).slice(0, 3), lowest = R.pick([true, false]);
+        const ordered = [...set].sort((a, b) => a.p - b.p);
+        const best = ordered[lowest ? 0 : ordered.length - 1];
         const lab = x => `${x.n} (pH ${x.p})`;
-        return { type: 'choice', q: `Аль нь **хамгийн ${acid ? 'хүчиллэг' : 'суурилаг'}** вэ?`, choices: set.map(lab), answer: lab(best),
-          hints: [acid ? 'pH бага байх тусам хүчиллэг.' : 'pH их байх тусам суурилаг.', 'pH-ийн тоонуудыг харьцуул.'],
-          solution: [`${acid ? 'Хамгийн бага' : 'Хамгийн их'} pH — ${best.p}.`, `Хариу: ${best.n}.`] };
+        const allAcid = set.every(x => x.p < 7);
+        const extreme = lowest ? 'хамгийн бага' : 'хамгийн их';
+        const meaning = allAcid ? (lowest ? 'хамгийн хүчиллэг' : 'хамгийн сул хүчиллэг') : '';
+        return { type: 'choice', q: `Аль уусмалын **pH нь ${extreme}**${meaning ? ` (${meaning})` : ''} вэ?`, choices: set.map(lab), answer: lab(best),
+          hints: ['Гурван тоог багаас нь их рүү эрэмбэлээрэй.', allAcid ? 'Гурвуулаа хүчиллэг. pH нь 7-д ойртох тусам хүчиллэг нь суларна.' : 'pH нь 7-оос бага бол хүчиллэг, 7 бол саармаг, 7-оос их бол суурилаг.'],
+          solution: [ordered.map(x => x.p).join(' < '), `${lab(best)} — pH нь ${extreme}. Энэ уусмал ${meaning || kindOf(best.p).toLowerCase()}.`] };
       } },
       { key: 'm2', title: 'Саармагаас хэр хол', gen: R => {
         const it = R.pick(ITEMS.filter(x => x.p !== 7));

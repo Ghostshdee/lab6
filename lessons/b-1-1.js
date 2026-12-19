@@ -15,7 +15,7 @@ const OBJ = {
     grow: [1, 'Жижиг бөжгөөс том туулай болж өснө.'], repro: [1, 'Бөжгөө төрүүлж үржинэ.'], move: [1, 'Харайж, гүйнэ.'], sense: [1, 'Хүрэхэд цочиж үсэрнэ.'] } },
   sun: { name: 'Наранцэцэг', alive: true, build: sunflower, dot: '#ffc83d', res: {
     eat: [1, 'Нарны гэрэл, ус, агаараар хоолоо өөрөө бүтээнэ.'], breathe: [1, 'Навчаараа агаар солилцож амьсгална.'], excrete: [1, 'Хүчилтөрөгч, усны уур ялгаруулна.'],
-    grow: [1, 'Жижиг нахиагаас өндөр ургамал болно.'], repro: [1, 'Үр гаргаж үржинэ.'], move: [1, 'Цэцэг нь нар руу аажмаар эргэнэ.'], sense: [1, 'Гэрлийг мэдэрч, түүн рүү эргэнэ.'] } },
+    grow: [1, 'Жижиг нахиагаас өндөр ургамал болно.'], repro: [1, 'Үр гаргаж үржинэ.'], move: [1, 'Залуу наранцэцэг ургахдаа нарыг дагаж эргэнэ. Цэцэглэсний дараа ихэвчлэн зүүн тийш харж тогтоно.'], sense: [1, 'Залуу наранцэцэг гэрлийг мэдэрч, нарны зүг эргэнэ.'] } },
   fish: { name: 'Загас', alive: true, build: fish, dot: '#ff8a1f', res: {
     eat: [1, 'Тэжээл иднэ.'], breathe: [1, 'Заламгайгаараа усан дахь хүчилтөрөгчийг авч амьсгална.'], excrete: [1, 'Хаягдлаа ус руу гадагшлуулна.'],
     grow: [1, 'Жижиг загаснаас том загас болж өснө.'], repro: [1, 'Түрс шахаж үржинэ.'], move: [1, 'Сүүл, сэрвээгээрээ сэлнэ.'], sense: [1, 'Шилийг тогшиход цочиж зугтана.'] } },
@@ -37,7 +37,7 @@ const OBJ = {
 const ORDER = Object.keys(OBJ);
 const GLOW = [0xff6b6b, 0x4ee38a, 0xffc83d];        // ✗, ✓, ◐ — сканнерын гэрэл
 
-function mount({ stage, overlay, panel, touched, sfx }) {
+function mount({ stage, overlay, panel, completeLab, sfx }) {
   const S = makeStage(stage, { pos: [0.95, 1.3, 2.55], target: [0.1, 0.42, 0], minDist: 1.3, maxDist: 6, bg: 0x0b1a24, fov: 40 });
   const { scene } = S;
   scene.fog = null;
@@ -52,7 +52,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const turn = new THREE.Group(); turn.position.y = 0.08; scene.add(turn);
 
   // ── төлөв ──
-  let key = null, obj = null, busy = false, celebrated = false, spin = 0;
+  let key = null, obj = null, busy = false, spin = 0;
   const res = {}, sorted = {};
   ORDER.forEach(k => { res[k] = {}; });
   let anims = [], fx = [];
@@ -72,11 +72,11 @@ function mount({ stage, overlay, panel, touched, sfx }) {
 
   function drawObjs() {
     objGrid.replaceChildren(...ORDER.map(k => h('button', { class: 'mat' + (k === key ? ' on' : '') + (sorted[k] ? ' done' : ''), type: 'button', 'aria-pressed': String(k === key),
-      onclick: () => { touched(); if (!busy) select(k); } }, h('i', { style: `background:${OBJ[k].dot}` }), OBJ[k].name, sorted[k] ? ' ✓' : '')));
+      onclick: () => { if (!busy) select(k); } }, h('i', { style: `background:${OBJ[k].dot}` }), OBJ[k].name, sorted[k] ? ' ✓' : '')));
   }
   function drawSigns() {
     signRow.replaceChildren(...SIGNS.map(s => h('button', { class: 'btn ghost', type: 'button', disabled: (!key || busy) ? true : null,
-      onclick: () => { touched(); test(s.k); } }, `${s.icon} ${s.name}${key && res[key][s.k] !== undefined ? ' ' + MARK[res[key][s.k]] : ''}`)));
+      onclick: () => { test(s.k); } }, `${s.icon} ${s.name}${key && res[key][s.k] !== undefined ? ' ' + MARK[res[key][s.k]] : ''}`)));
   }
   const counts = k => { const r = Object.values(res[k]); return { yes: r.filter(v => v === 1).length, like: r.filter(v => v === 2).length, no: r.filter(v => v === 0).length, n: r.length }; };
   function drawAsk(msg) {
@@ -86,7 +86,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
       h('p', { class: 'classify-q' }, `«${o.name}» — амьд уу, амьгүй юу?`),
       h('div', { class: 'classify-row' }, ...[['Амьд', true], ['Амьгүй', false]].map(([t, v]) => h('button', { class: 'choice' + (sorted[key] && o.alive === v ? ' ok' : ''), type: 'button', disabled: sorted[key] ? true : null,
         onclick: () => {
-          touched();
+          if (!counts(key).n) { drawAsk('Эхлээд энэ биетийн аль нэг шинжийг шалгаад дүнг нь хараарай.'); return; }
           if (v === o.alive) { sorted[key] = true; sfx.ok(); drawObjs(); drawTable(); drawAsk(right(key)); }
           else { sfx.bad(); drawAsk(wrong(key)); }
         } }, t))),
@@ -107,7 +107,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   }
   function drawTable() {
     const n = ORDER.filter(k => sorted[k]).length;
-    if (n === ORDER.length && !celebrated) { celebrated = true; setTimeout(() => sfx.star(), 250); }
+    if (n === ORDER.length) completeLab();
     tableBox.replaceChildren(
       h('table', null, h('thead', null, h('tr', null, h('th', null, 'Биет'), h('th', null, 'Шалгасан шинж'), h('th', null, `Бүлэг (${n}/${ORDER.length})`))),
         h('tbody', null, ...ORDER.map(k => { const c = counts(k); return h('tr', { class: k === key ? 'on' : null },
@@ -136,19 +136,29 @@ function mount({ stage, overlay, panel, touched, sfx }) {
     if (!key || busy) return;
     busy = true; drawSigns();
     // Тайз харагдахгүй үед (утсанд товч дарахад хуудас гүйнэ) хөдөлгөөн зогсдог — дүнг 3 секундын дараа заавал гаргана.
-    let finished = false;
+    let finished = false, finishSun;
     const o = OBJ[key], [r, text] = o.res[sk], s = SIGNS.find(x => x.k === sk), done = () => {
       if (finished) return;
       finished = true; clearTimeout(fallback);
+      if (finishSun) finishSun();
       res[key][sk] = r; arcMat.emissive.set(GLOW[r]);
       if (r === 1) sfx.ok(); else if (r === 2) sfx.beep(0.5); else sfx.tick();
       say(`${s.icon} ${s.name}: ${MARK[r]} ${text}`);
-      busy = false; drawSigns(); drawTable(); refreshBig();
+      busy = false; drawSigns(); drawAsk(); drawTable(); refreshBig();
     };
     const fallback = setTimeout(done, 3000);
     arcMat.emissive.set(0x3a7cff); sfx.whoosh();
     const ud = obj.userData;
-    if (sk === 'eat') {
+    if (key === 'sun' && (sk === 'move' || sk === 'sense')) {
+      // Дэлбээлсэн цэцгийг түр нууж, нарыг дагаж буй залуу нахиаг харуулна.
+      const bud = temp(ball(0.09, 0x7ba833)), sun = temp(ball(0.08, 0xffcd42));
+      ud.head.visible = false;
+      finishSun = () => { bud.visible = sun.visible = false; ud.head.visible = true; };
+      tween(1.6, k => {
+        sun.position.set(k * 1.4 - 0.7, 1 + 0.28 * Math.sin(k * Math.PI), 0);
+        bud.position.set((k - 0.5) * 0.12, 0.76, 0);
+      }, done);
+    } else if (sk === 'eat') {
       const food = temp(key === 'rabbit' ? new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xff8a1f })) : ball(0.04, 0x5cc46a));
       if (key === 'rabbit') food.rotation.x = Math.PI;   // лууван үзүүрээрээ доош
       food.position.set(0.05, 1.2, 0.15);
@@ -178,7 +188,6 @@ function mount({ stage, overlay, panel, touched, sfx }) {
       if (r === 0) { tween(0.8, () => {}, done); return; }
       if (key === 'rabbit') tween(1.0, k => { obj.position.y = 0.25 * Math.abs(Math.sin(k * Math.PI * 2)); }, () => { obj.position.y = 0; done(); });
       else if (key === 'fish') tween(1.2, k => { ud.fish.position.x = 0.13 * Math.sin(k * Math.PI * 2); ud.fish.rotation.y = -0.5 + 0.6 * Math.cos(k * Math.PI * 2); }, done);
-      else if (key === 'sun') tween(1.2, k => { ud.head.rotation.y = 0.6 * Math.sin(k * Math.PI); }, done);
       else if (key === 'seed') tween(1.0, k => { ud.sprout.scale.setScalar(Math.max(ud.sprout.scale.x, k)); }, done);
       else if (key === 'robot') tween(1.4, k => { obj.position.z = 0.22 * Math.sin(k * Math.PI); obj.rotation.z = 0.05 * Math.sin(k * Math.PI * 8); if (ud.key) ud.key.rotation.z = k * 12; }, () => { obj.rotation.z = 0; done(); });
       else if (ud.flame) tween(1.2, k => { ud.flame.scale.set(1 + 0.2 * Math.sin(k * 40), 1 + 0.4 * Math.sin(k * 23), 1); ud.flame.position.x = 0.02 * Math.sin(k * 30); }, () => { ud.flame.scale.set(1, 1, 1); ud.flame.position.x = 0; done(); });
@@ -190,7 +199,6 @@ function mount({ stage, overlay, panel, touched, sfx }) {
         if (r === 1) {
           if (key === 'rabbit') tween(0.5, k => { obj.position.x = -0.25 * Math.sin(k * Math.PI / 2); obj.position.y = 0.2 * Math.sin(k * Math.PI); }, () => tween(0.4, k => { obj.position.x = -0.25 * (1 - k); }, done));
           else if (key === 'fish') tween(0.6, k => { ud.fish.position.x = -0.15 * Math.sin(k * Math.PI); }, done);
-          else if (key === 'sun') tween(0.8, k => { ud.head.rotation.y = 0.7 * Math.sin(k * Math.PI); }, done);
           else tween(0.8, k => { if (ud.sprout) ud.sprout.scale.setScalar(Math.max(ud.sprout.scale.x, 0.4 + 0.6 * k)); }, done);
         } else tween(0.7, () => {}, done);
         sfx.click();
@@ -202,9 +210,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   drawObjs(); drawSigns(); drawAsk(); drawTable(); refreshBig();
   say('Биет сонгоод 7 шинжийг нь шалгаарай: амьд уу, амьгүй юу?');
 
-  S.controls.addEventListener('start', touched);
   S.onPick(() => (obj ? [obj, arc] : [arc]), () => {
-    touched();
     if (!key) { say('Эхлээд доороос биет сонгоорой.'); return; }
     const c = counts(key);
     say(`${OBJ[key].name}: ${c.n ? `${c.n} шинж шалгасан (✓${c.yes} ◐${c.like} ✗${c.no}).` : 'шинжийг нь шалгаж эхлээрэй.'}`);
@@ -235,12 +241,12 @@ export default {
   ],
   lab: {
     alt: 'Тавцан дээрх туулай, ургамал, загас, үр, чулуу, лаа, робот, давсны талстыг 7 шинжээр шалгаж амьд, амьгүй гэж ангилах 3D загвар',
-    hint: 'Биет сонгоод **🍽 Хооллох**, **💨 Амьсгалах**… зэрэг 7 шинжийг шалгаарай: ✓ — тийм, ◐ — адилхан мэт ч биш, ✗ — үгүй. Дараа нь «амьд уу, амьгүй юу?» гэж хариулаарай. Анхаар: зарим биет чамайг төөрөгдүүлнэ!',
+    hint: 'Биет бүрийн долоон шинжээс дор хаяж нэгийг нь шалгаад «Амьд уу, амьгүй юу?» гэж хариулаарай. ✓ бол тийм, ✗ бол үгүй, ◐ бол зөвхөн адилхан харагдаж байна гэсэн үг. Найман биетийг бүгдийг нь зөв ангилбал од авна.',
     mount,
   },
   concepts: [
     { icon: '🧬', title: 'Амьд бие гэж юу вэ?', text: 'Амьд бие (организм) — **эсээс** тогтсон, амьдралын бүх шинжийг агуулдаг бие: хүн, амьтан, ургамал, мөөг, бичил биетэн.' },
-    { icon: '🍽', title: 'Хооллох ба амьсгалах', text: 'Амьд бие **хооллож** энерги, шим тэжээл авна. Ургамал нарны гэрлээр хоолоо өөрөө бүтээдэг. **Амьсгалах** үед хоолноос энерги гаргаж авна.' },
+    { icon: '🍽', title: 'Хооллох ба амьсгалах', text: 'Амьд бие **хооллож** энерги, шим тэжээл авна. Ургамал нарны гэрлээр хоолоо өөрөө бүтээдэг. **Махчин ургамал** ч нарны гэрлээр хоолоо бүтээдэг. Азот багатай хөрсөнд ургадаг тул дутагдсан азотоо шавжаас авдаг. **Амьсгалах** үед хоолноос энерги гаргаж авна.' },
     { icon: '💧', title: 'Ялгаруулах', text: 'Биед үүссэн хэрэггүй, хортой бодисоо гадагшлуулахыг **ялгаруулах** гэнэ: хөлс, шээс, ургамлын навчнаас гарах усны уур.' },
     { icon: '📏', title: 'Өсөх ба үржих', text: 'Амьд бие **өсөж хөгжинө**: үр → ургамал, бөжиг → туулай. **Үржиж** өөртэйгөө адил үр төл гаргана.' },
     { icon: '👆', title: 'Хөдлөх ба мэдрэх', text: 'Амьтан байрнаасаа хөдөлнө, ургамал навч, цэцгээ гэрэл рүү эргүүлнэ. Амьд бие орчноо **мэдэрч**, цочролд хариу үйлдэл үзүүлнэ.' },
@@ -307,12 +313,12 @@ export default {
       } },
       { key: 'm3', title: 'Ургамал ч амьд', gen: R => {
         const it = R.pick([
-          { q: 'Ургамал хэрхэн хооллодог вэ?', a: 'Нарны гэрэл, ус, агаараар хоолоо өөрөө бүтээдэг', w: ['Шавж барьж иддэг', 'Огт хооллодоггүй', 'Хөрснөөс бэлэн хоол иддэг'] },
+          { q: 'Махчин ургамал хэрхэн хооллодог вэ?', a: 'Нарны гэрлийг ашиглан хоолоо өөрөө бүтээдэг', why: 'Махчин ургамал ч нарны гэрлийг ашиглан хоолоо бүтээнэ. Азот багатай хөрсөнд ургадаг тул дутагдсан азотоо барьсан шавжаасаа авна.', w: ['Зөвхөн шавжаар хооллодог', 'Огт хооллодоггүй', 'Хөрснөөс бэлэн хоол иддэг'] },
           { q: 'Ургамал хэрхэн хөдөлдөг вэ?', a: 'Навч, цэцэг нь гэрэл рүү аажмаар эргэдэг', w: ['Үндсээрээ алхдаг', 'Огт хөдөлдөггүй', 'Салхиар л хөдөлдөг'] },
           { q: 'Наранцэцэг хэрхэн үрждэг вэ?', a: 'Үрээр', w: ['Өндгөөр', 'Төл төрүүлж', 'Үрждэггүй'] },
         ]);
         return { type: 'choice', q: it.q, choices: [it.a, ...it.w], answer: it.a,
-          hints: ['Ургамал ч амьд — бүх шинжтэй, гэхдээ өөрийн арга замаар.', 'Ногоон навч нарны гэрлийг ашигладаг.'], solution: [`Зөв хариу: ${it.a}.`] };
+          hints: ['Ургамал ч амьд — бүх шинжтэй, гэхдээ өөрийн арга замаар.', 'Ногоон навч нарны гэрлийг ашигладаг.'], solution: [it.why || `Зөв хариу: ${it.a}.`] };
       } },
     ],
     hard: [
@@ -341,7 +347,7 @@ export default {
     { type: 'choice', q: 'Аль нь **амьд** вэ?', choices: ['Шошны үр', 'Чулуу', 'Тоглоомон робот', 'Давсны талст'], answer: 'Шошны үр', explain: 'Үр амьгүй мэт харагдах ч ус, дулаанд соёолж ургамал болдог.' },
     { type: 'choice', q: 'Аль нь амьд биеийн шинж **биш** вэ?', choices: ['Гялалзах', 'Хооллох', 'Үржих', 'Мэдрэх'], answer: 'Гялалзах', explain: 'Гялалзах нь чулуу, металлд ч байдаг — амьд биеийн шинж биш.' },
     { type: 'choice', q: 'Гал томордог, хөдөлдөг. Гэхдээ яагаад амьд биш вэ?', choices: ['Эсгүй, үрждэггүй, мэдэрдэггүй', 'Халуун учраас', 'Шар өнгөтэй учраас', 'Жижиг учраас'], answer: 'Эсгүй, үрждэггүй, мэдэрдэггүй', explain: 'Амьд бие эсээс тогтож, бүх шинжийг агуулна; гал хэд хэдэн шинжтэй адилхан мэт л харагддаг.' },
-    { type: 'choice', q: 'Наранцэцэг нар руу эргэдэг нь аль шинж вэ?', choices: ['Мэдрэх', 'Үржих', 'Ялгаруулах', 'Хооллох'], answer: 'Мэдрэх', explain: 'Гэрлийг мэдэрч, түүн рүү эргэдэг — цочролд хариу үйлдэл үзүүлдэг.' },
+    { type: 'choice', q: 'Залуу наранцэцэг нарыг дагаж эргэдэг нь аль шинж вэ?', choices: ['Мэдрэх', 'Үржих', 'Ялгаруулах', 'Хооллох'], answer: 'Мэдрэх', explain: 'Залуу наранцэцэг гэрлийг мэдэрч, нарыг дагаж эргэнэ. Бие гүйцэж цэцэглэсэн наранцэцэг ихэвчлэн зүүн тийш харж тогтоно.' },
     { type: 'num', q: 'Ургамал 4 см байв. Өдөр бүр 2 см ургавал 5 хоногийн дараа хэдэн см болох вэ?', answer: 14, unit: 'см', explain: '4 + 5 × 2 = 14 см.' },
   ],
   summary: [

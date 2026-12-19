@@ -112,7 +112,7 @@ function label(size = 0.5) {
   return sp;
 }
 
-function mount({ stage, overlay, panel, touched, sfx }) {
+function mount({ stage, overlay, panel, completeLab, sfx }) {
   const VIEW = VIEWS[window.innerWidth < 700 ? 'narrow' : 'wide'];
   const S = makeStage(stage, { pos: VIEW.prizm.pos, target: VIEW.prizm.target, minDist: 2, maxDist: 12, bg: 0x070b1f, fov: 42 });
   const { scene, camera, controls } = S;
@@ -208,7 +208,8 @@ function mount({ stage, overlay, panel, touched, sfx }) {
 
   // ── төлөв ──
   let mode = 'prizm', s = S0, fil = 'none', lamp = 'w', anim = null;
-  const goal = { spec: false, most: false, fil: false }, tried = {}, cheered = {};
+  const goal = { spec: false, most: false, fil: false }, tried = {};
+  let cheered = false;
   let askMsg = '';
 
   // ── самбар ──
@@ -217,7 +218,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   overlay.append(chip, big);
   const tabs = h('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Туршилтын горим' });
   const turnS = slider({ label: 'Призмийг эргүүлэх', min: -12, max: 17, step: 1, value: s, unit: '°', fmtv: v => (v > 0 ? '+' : '') + v,
-    onInput: v => { touched(); s = v; if (v % 3 === 0) sfx.tick(); apply(); } });
+    onInput: v => { s = v; if (v % 3 === 0) sfx.tick(); apply(); } });
   const filGrid = h('div', { class: 'mat-grid', role: 'group', 'aria-label': 'Өнгөт шүүлтүүр' });
   const lampGrid = h('div', { class: 'mat-grid', role: 'group', 'aria-label': 'Гэрлийн өнгө' });
   const filBox = h('div', null, h('p', { class: 'muted small' }, 'Өнгөт шүүлтүүр:'), filGrid);
@@ -228,16 +229,16 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   function drawTabs() {
     tabs.replaceChildren(...[['prizm', '🔺 Призм', 'гэрлийг задлах'], ['obj', '🍎 Биетийн өнгө', 'өнгөт гэрэлд']].map(([k, t, sub]) =>
       h('button', { class: 'seg' + (mode === k ? ' on' : ''), role: 'tab', 'aria-selected': String(mode === k), type: 'button',
-        onclick: () => { if (mode === k) return; touched(); mode = k; drawTabs(); goView(k); apply(); } }, t, h('small', null, sub))));
+        onclick: () => { if (mode === k) return; mode = k; drawTabs(); goView(k); apply(); } }, t, h('small', null, sub))));
   }
   function drawFil() {
     filGrid.replaceChildren(...FILTERS.map(f => h('button', { class: 'mat' + (fil === f.k ? ' on' : ''), type: 'button', 'data-f': f.k, 'aria-pressed': String(fil === f.k),
-      onclick: () => { touched(); if (fil === f.k) return; fil = f.k; sfx.glass(); drawFil(); apply(); } },
+      onclick: () => { if (fil === f.k) return; fil = f.k; sfx.glass(); drawFil(); apply(); } },
     h('i', { style: `background:${f.css}` }), f.k === 'none' ? 'Байхгүй' : f.name)));
   }
   function drawLamps() {
     lampGrid.replaceChildren(...LAMPS.map(L => h('button', { class: 'mat' + (lamp === L.k ? ' on' : ''), type: 'button', 'data-l': L.k, 'aria-pressed': String(lamp === L.k),
-      onclick: () => { touched(); if (lamp === L.k) return; lamp = L.k; sfx.switch(); drawLamps(); apply(); } },
+      onclick: () => { if (lamp === L.k) return; lamp = L.k; sfx.switch(); drawLamps(); apply(); } },
     h('i', { style: `background:${L.css}` }), L.name)));
   }
   function drawAsk() {
@@ -249,7 +250,6 @@ function mount({ stage, overlay, panel, touched, sfx }) {
       h('p', { class: 'classify-q' }, 'Аль өнгө призмд хамгийн их хазайв (гэрлийн анхны чиглэлээсээ хамгийн их эргэв)?'),
       h('div', { class: 'classify-row' }, ...['Улаан', 'Ногоон', 'Ягаан'].map(t => h('button', { class: 'choice' + (goal.most && t === right ? ' ok' : ''), type: 'button', disabled: goal.most ? true : null,
         onclick: () => {
-          touched();
           if (t === right) { goal.most = true; sfx.ok(); askMsg = '✓ Зөв! Ягаан хамгийн их, улаан хамгийн бага хазайдаг. Өнгө бүр өөр хэмжээгээр хугардаг тул цагаан гэрэл задардаг.'; apply(); }
           else {
             sfx.bad();
@@ -264,7 +264,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
     if (mode === 'prizm') {
       const rows = [['spec', '🌈 Цагаан гэрлийг 7 өнгөнд задлах'], ['most', '↗️ Хамгийн их хазайдаг өнгийг олох'], ['fil', '🟥 Шүүлтүүрээр ганц өнгө үлдээх']];
       const n = rows.filter(([k]) => goal[k]).length;
-      if (n === 3 && !cheered.p) { cheered.p = true; setTimeout(() => sfx.star(), 250); }
+      if (n === 3) completeLab();
       tableBox.replaceChildren(
         h('table', null, h('thead', null, h('tr', null, h('th', null, 'Зорилт'), h('th', null, `Болсон (${n}/3)`))),
           h('tbody', null, ...rows.map(([k, t]) => h('tr', null, h('td', null, t), h('td', null, goal[k] ? '✓' : ''))))),
@@ -273,7 +273,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
           : 'Призмийг эргүүлж бүх 7 өнгийг цагаан дэлгэцэнд гарга. Дараа нь асуултад хариулаад өнгөт шүүлтүүр сонго.'));
     } else {
       const n = ['r', 'g', 'b'].filter(k => tried[k]).length;
-      if (n === 3 && !cheered.o) { cheered.o = true; setTimeout(() => sfx.star(), 250); }
+      if (n === 3 && !cheered) { cheered = true; sfx.ok(); }
       tableBox.replaceChildren(
         h('table', null, h('thead', null, h('tr', null, h('th', null, `Гэрэл (${n}/3)`), ...OBJS.map(o => h('th', { title: o.name }, o.emoji)))),
           h('tbody', null, ...LAMPS.map(L => h('tr', { class: L.k === lamp ? 'on' : null }, h('td', null, h('i', { style: `background:${L.css}` }), L.name),
@@ -361,10 +361,8 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   panel.append(tabs, turnS, filBox, ask, lampBox, tableBox);
   drawTabs(); drawFil(); drawLamps(); apply();
 
-  controls.addEventListener('start', touched);
   // three.js нуугдсан биетийг ч «онох» тул зөвхөн одоогийн горимын харагдах биетүүдийг өгнө
   S.onPick(() => (mode === 'prizm' ? [prism, box, screen, ...(fil !== 'none' ? [filter] : [])] : [lampG, ...OBJS.map(o => objs[o.k])]), hitObj => {
-    touched();
     let o = hitObj.object;
     while (o && !o.userData.k && o.parent) o = o.parent;
     const k = o && o.userData.k, L = LAMPS.find(x => x.k === lamp);
@@ -420,7 +418,7 @@ export default {
   ],
   lab: {
     alt: 'Гурвалжин шилэн призмээр цагаан гэрлийг 7 өнгөнд задалж дэлгэцэнд буулгах, алим, навч, цаас, гадилыг өнгөт гэрлээр гэрэлтүүлэх 3D загвар',
-    hint: '**🔺 Призм:** призмийг эргүүлж бүх 7 өнгийг дэлгэцэнд гарга, хамгийн их хазайсан өнгийг ол, дараа нь өнгөт шүүлтүүр тавь. **🍎 Биетийн өнгө:** гэрлийн өнгийг сольж, аль биет хар болохыг ажигла!',
+    hint: '**🔺 Призм:** призмийг эргүүлж бүх 7 өнгийг дэлгэцэнд гарга, хамгийн их хазайсан өнгийг ол, дараа нь өнгөт шүүлтүүр тавь. Энэ гурвыг хийвэл од авна. **🍎 Биетийн өнгө:** гэрлийн өнгийг сольж, аль биет хар болохыг ажигла!',
     mount,
   },
   concepts: [

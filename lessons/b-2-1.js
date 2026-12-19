@@ -43,7 +43,7 @@ function label(txt, hgt = 0.09, color = '#ffffff') {
   return sp;
 }
 
-function mount({ stage, overlay, panel, touched, sfx }) {
+function mount({ stage, overlay, panel, completeLab, sfx }) {
   const VIEW = VIEWS[window.innerWidth < 700 ? 'narrow' : 'wide'];
   const S = makeStage(stage, { pos: VIEW.pos, target: VIEW.target, minDist: 1.4, maxDist: 6, bg: 0x0b1a24, fov: 40 });
   const { scene } = S;
@@ -234,7 +234,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   ring.children[0].raycast = () => {};
 
   // ── төлөв ──
-  let path = 'hun', level = 1, grow = null, t = 0, celebrated = false;
+  let path = 'hun', level = 1, grow = null, t = 0;
   const seen = { hun: { 1: true }, urgamal: {} }, seq = [];
   let orderMsg = '';
 
@@ -243,14 +243,14 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   const big = h('div', { class: 'stage-big' }, h('small', null, 'Түвшин'), h('b', { style: 'font-size:.95rem' }));
   overlay.append(chip, big);
   const tabs = h('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Юуг томруулах' });
-  const zoomS = slider({ label: 'Томруулах', min: 1, max: 5, step: 1, value: 1, fmtv: v => `${v}. ${LV[v - 1]}`, onInput: v => { touched(); setLevel(v); } });
+  const zoomS = slider({ label: 'Томруулах', min: 1, max: 5, step: 1, value: 1, fmtv: v => `${v}. ${LV[v - 1]}`, onInput: v => { setLevel(v); } });
   const order = h('div', { class: 'classify' });
   const tableBox = h('div', { class: 'disc' });
   const say = s => { chip.textContent = s; };
 
   function drawTabs() {
     tabs.replaceChildren(...Object.entries(PATHS).map(([k, p]) => h('button', { class: 'seg' + (path === k ? ' on' : ''), role: 'tab', 'aria-selected': String(path === k), type: 'button',
-      onclick: () => { if (path === k) return; touched(); path = k; drawTabs(); zoomS.set(1); setLevel(1, true); } }, p.tab, h('small', null, p.sub))));
+      onclick: () => { if (path === k) return; path = k; drawTabs(); zoomS.set(1); setLevel(1, true); } }, p.tab, h('small', null, p.sub))));
   }
   function drawOrder() {
     const done = seq.length === ORD.length;
@@ -258,8 +258,9 @@ function mount({ stage, overlay, panel, touched, sfx }) {
       h('p', { class: 'classify-q' }, '🧩 Түвшнүүдийг жижгээс том руу дарааллаар нь дар:'),
       h('div', { class: 'classify-row' }, ...SHOW.map(i => ORD[i]).map(t => h('button', { class: 'choice' + (seq.includes(t) ? ' ok' : ''), type: 'button', disabled: seq.includes(t) ? true : null,
         onclick: () => {
-          touched();
-          if (t === ORD[seq.length]) {
+          if (Object.keys(seen.hun).length < 5 || Object.keys(seen.urgamal).length < 5) {
+            orderMsg = 'Эхлээд хүн, ургамлын таван түвшнийг бүгдийг нь ажиглаарай.';
+          } else if (t === ORD[seq.length]) {
             seq.push(t); sfx.pop();
             orderMsg = seq.length === ORD.length ? `✓ Зөв! ${ORD.join(' → ')}.` : `${seq.join(' → ')} → …`;
             if (seq.length === ORD.length) sfx.ok();
@@ -277,7 +278,7 @@ function mount({ stage, overlay, panel, touched, sfx }) {
     const nH = Object.keys(seen.hun).length, nP = Object.keys(seen.urgamal).length, ord = seq.length === ORD.length;
     const goals = [[`🧍 Хүний 5 түвшин (${nH}/5)`, nH === 5], [`🌻 Ургамлын 5 түвшин (${nP}/5)`, nP === 5], ['🧩 Жижгээс том руу өрөх', ord]];
     const n = goals.filter(g => g[1]).length;
-    if (n === 3 && !celebrated) { celebrated = true; setTimeout(() => sfx.star(), 250); }
+    if (n === 3) completeLab();
     tableBox.replaceChildren(
       h('table', null, h('thead', null, h('tr', null, h('th', null, 'Зорилт'), h('th', null, `Болсон (${n}/3)`))),
         h('tbody', null, ...goals.map(([txt, ok]) => h('tr', null, h('td', null, txt), h('td', null, ok ? '✓' : ''))))),
@@ -309,10 +310,8 @@ function mount({ stage, overlay, panel, touched, sfx }) {
   panel.append(tabs, zoomS, order, tableBox);
   drawTabs(); drawOrder(); setLevel(1, true);
 
-  S.controls.addEventListener('start', touched);
   // нуугдсан цагираг ч «онох» тул зөвхөн харагдаж байх үед нь өгнө
   S.onPick(() => [...(ring.visible ? [hitDisc] : []), ...LEVELS[path][level - 1].children], hitObj => {
-    touched();
     let o = hitObj.object;
     if (o.userData.zoom) { if (level < 5) { zoomS.set(level + 1); setLevel(level + 1); } return; }
     while (o && !o.userData.info && o.parent) o = o.parent;
@@ -351,12 +350,12 @@ export default {
     mount,
   },
   concepts: [
-    { icon: '🔬', title: 'Эс', text: 'Бүх амьд бие **эсээс** тогтоно. Эс бол амьдралын **хамгийн жижиг нэгж** — ихэнх нь зөвхөн микроскопоор харагдана. Эс **бүрхүүл, цитоплазм, бөөмтэй**.' },
+    { icon: '🔬', title: 'Эс', text: 'Бүх амьд бие **эсээс** тогтоно. Эс бол амьдралын **хамгийн жижиг нэгж** — ихэнх нь зөвхөн микроскопоор харагдана. Эс **бүрхүүлтэй**, **цитоплазмтай**. Ургамал, амьтны ихэнх эс **бөөмтэй**. Бөөмийг бас **цөм** гэдэг. Харин бактери болон хүний боловсорсон улаан эс **бөөмгүй**.' },
     { icon: '🧱', title: 'Эд', text: 'Ижил хэлбэр, нэг үүрэгтэй эсүүдийн бүлгийг **эд** гэнэ. Хүнд: булчингийн, мэдрэлийн, бүрхүүл, холбогч эд. Ургамалд: бүрхүүл, дамжуулах, үндсэн эд.' },
     { icon: '🫀', title: 'Эрхтэн', text: 'Хэд хэдэн эд нийлж тодорхой үүрэг гүйцэтгэвэл **эрхтэн** болно: зүрх, ходоод, уушги, тархи; ургамалд — **үндэс, иш, навч, цэцэг**.' },
     { icon: '🔗', title: 'Эрхтэн тогтолцоо', text: 'Нэг ажлыг хамтдаа гүйцэтгэдэг эрхтнүүд **эрхтэн тогтолцоо** үүсгэнэ: зүрх ба судас — **цусны эргэлтийн**, ходоод, гэдэс — **хоол боловсруулах** тогтолцоо.' },
     { icon: '🧍', title: 'Организм', text: 'Бүх тогтолцоо хамтран ажилласнаар бүтэн амьд бие — **организм** (бие махбод) амьдарна: **эс → эд → эрхтэн → эрхтэн тогтолцоо → организм**.' },
-    { icon: '🦠', title: 'Нэг эст ба олон эст', text: 'Амёб, бактери, мөөгөнцөр **ганц эсээс** тогтоно — нэг эс бүх ажлаа өөрөө хийнэ. Хүн, мод **олон эст** — эсүүд нь ажлаа хуваан гүйцэтгэдэг.' },
+    { icon: '🦠', title: 'Нэг эст ба олон эст', text: 'Амёб, бактери, мөөгөнцөр **ганц эсээс** тогтоно. Амёб бөөмтэй, харин бактери бөөмгүй. Хүн, мод **олон эст** — эсүүд нь ажлаа хуваан гүйцэтгэдэг.' },
   ],
   facts: [
     { label: 'Хэдэн эс вэ?', text: 'Насанд хүрсэн хүний бие ойролцоогоор **37 их наяд** (37 000 000 000 000) эстэй гэж эрдэмтэд тооцдог. Өдөр бүр сая сая эс шинэчлэгддэг.', note: 'Тэдгээрийг секундэд нэгийг тоолбол 1 сая гаруй жил болно!' },
@@ -454,7 +453,7 @@ export default {
     { type: 'choice', q: 'Ижил төрлийн эсүүд нийлж юу үүсгэдэг вэ?', choices: ['Эд', 'Эрхтэн', 'Эрхтэн тогтолцоо', 'Организм'], answer: 'Эд', explain: 'Ижил эсүүд нэг үүрэг гүйцэтгэхээр нийлж эд болно.' },
     { type: 'choice', q: 'Зүрх аль түвшинд хамаарах вэ?', choices: ['Эрхтэн', 'Эс', 'Эд', 'Организм'], answer: 'Эрхтэн', explain: 'Зүрх хэд хэдэн эдээс тогтсон эрхтэн.' },
     { type: 'choice', q: 'Аль нь зөв дараалал вэ?', choices: ['Эс → эд → эрхтэн → тогтолцоо → организм', 'Эд → эс → эрхтэн → тогтолцоо → организм', 'Эс → эрхтэн → эд → тогтолцоо → организм', 'Организм → эс → эд → эрхтэн → тогтолцоо'], answer: 'Эс → эд → эрхтэн → тогтолцоо → организм', explain: 'Жижгээс том руу: эс, эд, эрхтэн, эрхтэн тогтолцоо, организм.' },
-    { type: 'choice', q: 'Ургамлын эсэд байдаг, амьтны эсэд байдаггүй хэсэг аль вэ?', choices: ['Хлоропласт', 'Бөөм', 'Эсийн бүрхүүл', 'Цитоплазм'], answer: 'Хлоропласт', explain: 'Хлоропласт ургамлын ногоон хэсгийн эсэд байдаг, амьтны эсэд байдаггүй. Бөөм, бүрхүүл, цитоплазм хоёуланд нь бий.' },
+    { type: 'choice', q: 'Ургамлын эсэд байдаг, амьтны эсэд байдаггүй хэсэг аль вэ?', choices: ['Хлоропласт', 'Бөөм', 'Эсийн бүрхүүл', 'Цитоплазм'], answer: 'Хлоропласт', explain: 'Хлоропласт ургамлын ногоон хэсгийн эсэд байдаг, амьтны эсэд байдаггүй. Ургамал, амьтны ихэнх эсэд бөөм, бүрхүүл, цитоплазм бий.' },
   ],
   summary: [
     'Бүх амьд бие **эсээс** тогтоно; эс — амьдралын хамгийн жижиг нэгж.',

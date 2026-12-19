@@ -57,7 +57,7 @@ function spotMap(soft) {
   });
 }
 
-function mount({ stage, overlay, panel, touched, fmt, sfx }) {
+function mount({ stage, overlay, panel, completeLab, fmt, sfx }) {
   const S = makeStage(stage, { pos: VIEW.all.pos, target: VIEW.all.target, minDist: 1.5, maxDist: 12, bg: 0x070b1f, fov: 42 });
   const { scene, camera, controls } = S;
   scene.fog = null;
@@ -145,7 +145,6 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   let key = 'none', layers = 1, on = true, view = 'all', shown = 100;
   let anim = null;                    // камерын шилжилт
   const sorted = {};                  // зөв ангилсан материал
-  let celebrated = false;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const trans = () => {
     const M = MATS[key];
@@ -159,15 +158,15 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   const big = h('div', { class: 'stage-big' }, h('small', null, 'Гэрлийн мэдрэгч'), h('b'));
   overlay.append(chip, big);
   const matGrid = h('div', { class: 'mat-grid', role: 'group', 'aria-label': 'Материал' });
-  const layerS = slider({ label: 'Тослог цаасны давхарга', min: 1, max: 3, step: 1, value: 1, unit: 'давхар', onInput: v => { touched(); layers = v; apply(true); } });
-  const torchBtn = button('🔦 Гэрэл унтраах', () => { touched(); on = !on; sfx.switch(); apply(true); }, 'btn ghost');
-  const viewBtn = button('👁 Цаанаас нь харах', () => { touched(); goView(view === 'all' ? 'eye' : 'all'); }, 'btn ghost');
+  const layerS = slider({ label: 'Тослог цаасны давхарга', min: 1, max: 3, step: 1, value: 1, unit: 'давхар', onInput: v => { layers = v; apply(true); } });
+  const torchBtn = button('🔦 Гэрэл унтраах', () => { on = !on; sfx.switch(); apply(true); }, 'btn ghost');
+  const viewBtn = button('👁 Цаанаас нь харах', () => { goView(view === 'all' ? 'eye' : 'all'); }, 'btn ghost');
   const ask = h('div', { class: 'classify' });
   const tableBox = h('div', { class: 'disc' });
 
   function drawMats() {
     matGrid.replaceChildren(...ORDER.map(k => h('button', { class: 'mat' + (k === key ? ' on' : '') + (sorted[k] ? ' done' : ''), type: 'button', 'aria-pressed': String(k === key),
-      onclick: () => { touched(); key = k; if (MATS[k].snd) sfx[MATS[k].snd](); drawMats(); apply(true); } },
+      onclick: () => { key = k; if (MATS[k].snd) sfx[MATS[k].snd](); drawMats(); apply(true); } },
       h('i', { style: `background:${MATS[k].dot}` }), MATS[k].name, sorted[k] ? ' ✓' : '')));
   }
   function drawAsk(msg) {
@@ -177,7 +176,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
       h('p', { class: 'classify-q' }, `«${M.name}» ямар материал вэ?`),
       h('div', { class: 'classify-row' }, ...Object.entries(KIND).map(([k, t]) => h('button', { class: 'choice' + (sorted[key] && M.kind === k ? ' ok' : ''), type: 'button', disabled: sorted[key] ? true : null,
         onclick: () => {
-          touched();
+          if (!on) { drawAsk('Эхлээд гэрлээ асааж, мэдрэгчийн заалтыг ажиглаарай.'); return; }
           if (k === M.kind) {
             sorted[key] = true; sfx.ok(); drawMats(); drawTable();
             drawAsk(`✓ Зөв! ${M.name} — ${KIND[k].toLowerCase()}.`);
@@ -191,15 +190,15 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   function drawTable() {
     const rows = TESTS.map(k => h('tr', { class: k === key ? 'on' : null },
       h('td', null, h('i', { style: `background:${MATS[k].dot}` }), MATS[k].name),
-      h('td', null, MATS[k].layers ? '50% (1 давхар)' : `${MATS[k].t}%`),
+      h('td', null, !on ? '—' : MATS[k].layers ? '50% (1 давхар)' : `${MATS[k].t}%`),
       h('td', null, sorted[k] ? `✓ ${KIND[MATS[k].kind]}` : '?')));
     const n = TESTS.filter(k => sorted[k]).length;
-    if (n === TESTS.length && !celebrated) { celebrated = true; sfx.star(); }
+    if (n === TESTS.length) completeLab();
     tableBox.replaceChildren(
       h('table', null, h('thead', null, h('tr', null, h('th', null, 'Материал'), h('th', null, 'Гэрэл'), h('th', null, `Бүлэг (${n}/${TESTS.length})`))), h('tbody', null, ...rows)),
       h('p', { class: 'disc-note' }, n === TESTS.length
         ? '🎉 Бүгдийг зөв ангиллаа! Тунгалаг — тод, хагас тунгалаг — бүдэг, тунгалаг бус — сүүдэр.'
-        : 'Энэ туршилтад: 80%-иас их — тунгалаг; 0%-иас их, 80%-иас бага — хагас тунгалаг; 0% — тунгалаг бус. Цаана нь хэр харагдахыг «👁»-ээр шалгаарай.'));
+        : !on ? 'Гэрлээ асаагаад материал бүрийг шалгаарай.' : 'Энэ туршилтад: 80%-иас их — тунгалаг; 0%-иас их, 80%-иас бага — хагас тунгалаг; 0% — тунгалаг бус. Цаана нь хэр харагдахыг «👁»-ээр шалгаарай.'));
   }
 
   function goView(v) {
@@ -227,8 +226,11 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
     torchBtn.textContent = on ? '🔦 Гэрэл унтраах' : '🔦 Гэрэл асаах';
     let msg;
     const T = trans();
-    if (!on) msg = 'Гэрэл унтарсан байна. «🔦 Гэрэл асаах» дараарай.';
-    else if (key === 'none') msg = 'Материалгүй: мэдрэгч 100% заана. Материал сонгоод гэрлийн замд тавиарай.';
+    if (!on) {
+      shown = 0;
+      big.lastChild.textContent = '—';
+      msg = 'Гэрэл унтарсан байна. «🔦 Гэрэл асаах» дараарай.';
+    } else if (key === 'none') msg = 'Материалгүй: мэдрэгч 100% заана. Материал сонгоод гэрлийн замд тавиарай.';
     else if (M.kind === 'tun') msg = `${M.name}: гэрлийн ${pct(T)}% нэвтэрлээ — цаана нь тод харагдана.`;
     else if (M.kind === 'hagas') msg = `${M.name}: гэрлийн ${pct(T)}% нэвтэрлээ — цаана нь бүдэг харагдана.`;
     else msg = `${M.name}: гэрэл нэвтэрсэнгүй (0%) — ард нь сүүдэр үүслээ.`;
@@ -240,12 +242,10 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
   panel.append(matGrid, layerS, h('div', { class: 'row' }, torchBtn, viewBtn), ask, tableBox);
   drawMats(); apply(false);
 
-  controls.addEventListener('start', touched);
   S.onPick(() => [sheet, star, torch, sensor], hit => {
-    touched();
     const o = hit.object;
     if (o === star || o === stick) { chip.textContent = view === 'eye' ? 'Шар од: материалын цаана байна. Тод харагдаж байна уу?' : 'Шар од материалын цаана байна — «👁 Цаанаас нь харах» дараад шалга.'; }
-    else if (o === sensor) chip.textContent = `Гэрлийн мэдрэгч: дэлгэцэнд хүрсэн гэрлийг хувиар хэмжинэ (${pct(on ? trans() : 0)}%).`;
+    else if (o === sensor) chip.textContent = on ? `Дэлгэцэнд гэрлийн ${pct(trans())}% хүрлээ.` : 'Мэдрэгчийн заалтыг харахын тулд гэрлээ асаагаарай.';
     else if (torch.children.includes(o)) { on = !on; sfx.switch(); apply(true); return; }
     else if (o === sheet && MATS[key].snd) sfx[MATS[key].snd]();
     lastMsg = chip.textContent;
@@ -256,7 +256,7 @@ function mount({ stage, overlay, panel, touched, fmt, sfx }) {
     const target = on ? trans() : 0;
     shown += (target - shown) * Math.min(1, dt * 8);
     if (Math.abs(target - shown) < 0.5) shown = target;   // ойртвол шууд тогтоно
-    big.lastChild.textContent = `${shown === target ? pct(target) : Math.round(shown)}%`;
+    big.lastChild.textContent = !on ? '—' : `${shown === target ? pct(target) : Math.round(shown)}%`;
     const k = shown / 100, M = MATS[key], soft = M.kind === 'hagas';
     beam1.visible = on;
     beamSharp.visible = on && !soft && k > 0.01; beamSharp.material.opacity = 0.12 * k;
@@ -288,7 +288,7 @@ export default {
   ],
   lab: {
     alt: 'Гар чийдэнгийн гэрэл янз бүрийн материалаар нэвтэрч дэлгэцэнд тусах 3D загвар',
-    hint: 'Материал сонгоод дэлгэц дээрх толбо, мэдрэгчийн хувийг ажиглаарай. **«👁 Цаанаас нь харах»** дараад шар од хэр тод харагдахыг шалгаарай. Дараа нь материал бүрийг ангилаарай!',
+    hint: 'Материал сонгоод дэлгэц дээрх толбо, мэдрэгчийн хувийг ажиглаарай. **«👁 Цаанаас нь харах»** дараад шар од хэр тод харагдахыг шалгаарай. Гэрэл асаалттай үед найман материалыг зөв ангилбал од авна!',
     mount,
   },
   concepts: [

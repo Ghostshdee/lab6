@@ -367,8 +367,16 @@ function mountLab(L) {
   const sec = document.getElementById('sec-lab');
   if (!sec) return;
   const stage = sec.querySelector('.stage'), overlay = sec.querySelector('.stage-ui'), panel = sec.querySelector('.lab-panel');
-  const touched = () => { const r = rec(L.id); if (!r.lab) { r.lab = true; mark(L.id); toast('★ 3D лабораторийн од авлаа!'); sfx.star(); confetti(); } };
-  try { disposeLab = L.lab.mount({ stage, overlay, panel, touched, fmt, R, sfx, scraper }); }
+  const completeLab = () => {
+    const r = rec(L.id);
+    if (r.lab) return;
+    r.lab = true;
+    mark(L.id);
+    toast('★ 3D лабораторийн од авлаа!');
+    sfx.star();
+    confetti();
+  };
+  try { disposeLab = L.lab.mount({ stage, overlay, panel, completeLab, fmt, R, sfx, scraper }); }
   catch (e) {
     console.error(e);
     stage.replaceChildren(el('p', { class: 'nogl' }, '3D дэлгэц энэ төхөөрөмж дээр ажиллахгүй байна. Бусад хэсгийг ашиглаж болно.'));

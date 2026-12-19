@@ -1,4 +1,4 @@
-// Тоон шулуун дээрх гурван аялал
+// Тоон шулуун дээрх аяллууд
 import { THREE as T, makeStage, button, h } from './kit.js';
 
 export const num = n => String(n).replace('-', '−');
@@ -52,7 +52,18 @@ function landscape(scene,colors) {
   return {part,box,bot,light,feet};
 }
 
-export function journey({min,max,step=1,colors,rounds}) {
+function jumpArc(scene,x,a,b,height,color) {
+  const points=Array.from({length:19},(_,k)=>{
+    const t=k/18;
+    return new T.Vector3(x(a+(b-a)*t),.06+4*height*t*(1-t),.22);
+  });
+  const curve=new T.CatmullRomCurve3(points);
+  const arc=new T.Mesh(new T.TubeGeometry(curve,20,.036,5,false),new T.MeshBasicMaterial({color}));
+  scene.add(arc);
+  return arc;
+}
+
+export function journey({min,max,step=1,colors,rounds,rhythm}) {
   return function mount({stage,overlay,panel,sfx,completeLab}) {
     const S=makeStage(stage,{pos:[0,3.7,12],target:[0,.6,0],bg:colors[2]});
     const {scene,camera,controls,renderer}=S;
@@ -67,15 +78,10 @@ export function journey({min,max,step=1,colors,rounds}) {
     overlay.append(header,log,tag);
     // Үсрэлтийн нум бүр ижил урттай. Буцаж явахад мөр нь богиносно.
     const arcs=[];
+    const bells=rhythm?.({scene,part,sfx,reduced,arc:(...args)=>jumpArc(scene,x,...args)});
     if(step>1) {
       for(let i=0;i<count;i++) {
-        const points=Array.from({length:19},(_,k)=>{
-          const t=k/18;
-          return new T.Vector3(x(min+step*(i+t)),.06+3.4*t*(1-t),.22);
-        });
-        const curve=new T.CatmullRomCurve3(points);
-        const arc=new T.Mesh(new T.TubeGeometry(curve,20,.036,5,false),new T.MeshBasicMaterial({color:0xffe09c}));
-        arcs.push(arc); scene.add(arc);
+        arcs.push(jumpArc(scene,x,min+i*step,min+(i+1)*step,.85,0xffe09c));
       }
     }
     for(let i=0;i<=count;i++) {
@@ -121,7 +127,7 @@ export function journey({min,max,step=1,colors,rounds}) {
         labels[i].style.color=n===at?'#ffdd73':round.beacons?.includes(n)?'#70ffdf':'#fff';
       });
       header.textContent=(index+1)+'/'+rounds.length+'  ·  '+round.label;
-      log.textContent='Байрлал '+num(at)+'   ·   '+(round.jump ?
+      log.textContent=bells ? bells.show(at) : 'Байрлал '+num(at)+'   ·   '+(round.jump ?
         'Үсрэлт '+Math.abs((at-round.start)/step) : round.place ?
         'Тэгээс '+Math.abs(at)+' нэгж' : 'Шилжилт '+(at>round.start?'+':'')+num(at-round.start));
     }
@@ -135,19 +141,21 @@ export function journey({min,max,step=1,colors,rounds}) {
     function move(n,instant=false) {
       const from=at;
       at=n;
-      movement=instant||reduced||n===from ? null : {from,time:0,steps:Math.abs(n-from)/step};
+      movement=instant||reduced||n===from ? null : {from,time:0,steps:bells?1:Math.abs(n-from)/step};
       if(!movement) pose(n);
       highlight();
+      if(bells&&!instant) bells.ring(at);
     }
     S.onTick(dt=>{
       if(aspect!==camera.aspect) { aspect=camera.aspect; fit(); }
+      bells?.tick(dt);
       if(!movement) return;
       const m=movement;
       m.time+=dt;
-      const t=Math.min(m.steps,m.time/(step>1 ? .38 : .21));
+      const t=Math.min(m.steps,m.time/(step>1||bells ? .38 : .21));
       if(t===m.steps) { pose(at); movement=null; return; }
       const arc=t%1;
-      pose(m.from+(at-m.from)*t/m.steps,4*arc*(1-arc)*(step>1 ? .85 : .16),.19*Math.sin(t*Math.PI));
+      pose(m.from+(at-m.from)*t/m.steps,4*arc*(1-arc)*(step>1||bells ? .85 : .16),.19*Math.sin(t*Math.PI));
     });
     function reply(value) {
       if(solved) return;
@@ -171,6 +179,13 @@ export function journey({min,max,step=1,colors,rounds}) {
     }
     function shift(d) {
       if(solved) return;
+      if(round.beats) {
+        const beat=round.beats.find(n=>n>at);
+        if(beat==null) return;
+        move(beat);
+        if(beat===round.answer) reply(beat);
+        return;
+      }
       const n=at+d*step;
       if(n<min||n>max) { feedback.textContent='Замын захад ирлээ. Нөгөө тийшээ яваарай.'; return; }
       feedback.textContent='';
@@ -184,6 +199,7 @@ export function journey({min,max,step=1,colors,rounds}) {
       question.textContent=round.ask;
       feedback.textContent='';
       if(round.options) row.replaceChildren(...round.options.map(v=>button(num(v),()=>reply(v),'choice')));
+      else if(round.beats) row.replaceChildren(button('Дараагийн цохилт →',()=>shift(1),'btn primary math-jump'));
       else if(round.jump) row.replaceChildren(button('← 3 нэгж үсрэх',()=>shift(-1),'btn primary math-jump'));
       else row.replaceChildren(button('← 1',()=>shift(-1),'choice'),button('Шалгах',()=>reply(at),'btn primary math-check'),
         button('1 →',()=>shift(1),'choice'));

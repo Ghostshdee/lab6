@@ -68,7 +68,7 @@ export const SUBJECTS = [
     ],
   },
   {
-    id: 'matematik', name: 'Математик', theme: 'theme-matematik', icon: '🧮', hasArt: false,
+    id: 'matematik', name: 'Математик', theme: 'theme-matematik', icon: '🧮',
     chapters: [
       { title: 'Бүлэг 1. Бүхэл тоон олонлог, зэрэг, язгуур', lessons: [
         { id: 'm-1-1', title: 'Бүхэл тоонуудыг жиших', page: 5, ready: true, idea: 'Хүйтэн шөнийн хэмийг тоон шулуун дээр байрлуулж жишье.' },

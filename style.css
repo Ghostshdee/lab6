@@ -344,6 +344,56 @@ p { margin: 0 0 .6em; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 30px); opacity: 0; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 14px; font-weight: 800; transition: transform .25s, opacity .25s; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
+/* Нүүр болон математикийн хичээлд зөвлөгөөний товчийг дээд мөрөнд багтаана. */
+.app:is(.home-view, .theme-matematik) .topbar { padding: 6px 68px 6px 12px; }
+.app:is(.home-view, .theme-matematik) .brand,
+.app:is(.home-view, .theme-matematik) .top-actions .btn { min-width: 44px; min-height: 44px; }
+.app:is(.home-view, .theme-matematik) .star-count { color: #855300; }
+.app:is(.home-view, .theme-matematik) ~ .helper { top: 6px; right: 12px; bottom: auto; flex-direction: column-reverse; }
+.app:is(.home-view, .theme-matematik) ~ .helper .helper-btn { width: 44px; height: 44px; border: 0; border-radius: 15px; box-shadow: 0 2px 6px #1d224229; }
+.app:is(.home-view, .theme-matematik) ~ .helper .helper-q { background: #91183f; top: -3px; right: -6px; width: 19px; height: 19px; }
+.app:is(.home-view, .theme-matematik) ~ .helper .helper-bubble { white-space: pre-line; border-radius: 18px 6px 18px 18px; max-height: calc(100vh - 78px); overflow: auto; }
+.theme-matematik .aav-name, .app.theme-matematik ~ .helper b { color: #983c09; }
+.app.theme-matematik { --ok: #11673f; --bad: #ae2632; }
+.theme-matematik .gain, .theme-matematik .tab-st { color: #925400; }
+.theme-matematik .links a { display: inline-flex; align-items: center; min-height: 44px; }
+.theme-matematik .l-crumbs a { padding-block: 11px; margin-block: -11px; }
+.theme-matematik .btn[hidden], .theme-matematik .nav-short { display: none; }
+.theme-matematik .chip-btn, .theme-matematik .btn.sm, .theme-matematik .link-btn { min-height: 44px; }
+.theme-matematik .l-nav { padding-block: 6px; }
+.theme-matematik .star-help { font-size: .94rem; opacity: 1; }
+.theme-matematik .stage-wrap { scroll-margin-top: 122px; }
+.theme-matematik .chapter, .theme-matematik .lesson-card { scroll-margin-top: 68px; }
+.theme-matematik .l-head .stars .off { color: #e6aabd; }
+.theme-matematik .lesson-card .stars .off { color: #94877b; }
+.theme-matematik .lesson-card .stars { color: #a76100; }
+@media (max-width: 800px) {
+  .app:is(.home-view, .theme-matematik) .wide-only { display: none; }
+  .theme-matematik .nav-long { display: none; }
+  .theme-matematik .nav-short { display: inline; }
+  .theme-matematik .l-nav { gap: 4px; padding-inline: 6px; }
+  .theme-matematik .chip-btn { flex: 1 0 auto; padding: 4px; min-width: 44px; font-size: .9rem; border-radius: 12px; }
+}
+@media (max-width: 560px) {
+  .app:is(.home-view, .theme-matematik) .brand-t { display: none; }
+  .app:is(.home-view, .theme-matematik) .topbar { gap: 4px; padding-inline: 8px 64px; }
+  .app:is(.home-view, .theme-matematik) .star-count { margin-left: 0; padding-inline: 4px; }
+  .app:is(.home-view, .theme-matematik) .top-actions { gap: 4px; }
+  .app:is(.home-view, .theme-matematik) .top-actions .btn { width: 44px; padding: 4px; }
+  .theme-matematik .head-aav .aav-img, .theme-matematik .lab-aav .aav-img { width: 60px; height: 60px; border-radius: 16px; }
+  .theme-matematik .l-meta { gap: 6px; }
+  .theme-matematik .chip-btn { padding-inline: 2px; font-size: .85rem; }
+  .theme-matematik .ans { flex-basis: 96px; padding-inline: 8px; }
+  .theme-matematik .ans-row .btn { padding-inline: 11px; min-width: 44px; }
+}
+@media (max-width: 359px) {
+  .app:is(.home-view, .theme-matematik) .topbar { gap: 2px; padding-inline: 4px 58px; }
+  .app:is(.home-view, .theme-matematik) .star-count { padding-inline: 2px; font-size: .8rem; }
+  .app:is(.home-view, .theme-matematik) .top-actions { gap: 2px; }
+  .app:is(.home-view, .theme-matematik) .top-actions .btn { width: 40px; min-width: 40px; }
+  .theme-matematik .l-nav { gap: 2px; padding-inline: 3px; }
+  .theme-matematik .chip-btn { font-size: .8rem; padding-inline: 1px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }

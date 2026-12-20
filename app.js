@@ -87,7 +87,7 @@ function topicImg(id, cls) {
   return img;
 }
 
-/* ── Онлайн Аав — баруун доод буланд хөвөх зөвлөгөө ── */
+/* ── Онлайн Аав — зөвлөгөө ── */
 const GEN_TIPS = [
   'Алдаа бол сурахын нэг хэсэг. **Зөвлөгөө** товчийг дарахаас бүү ай!',
   'Өдөр бүр 15 минут давтахад их ахиц гарна.',
@@ -102,8 +102,9 @@ function helper() {
   const img = el('img', { src: 'assets/aav/bodoj.webp', alt: '', width: 64, height: 64 });
   img.addEventListener('error', () => img.replaceWith(el('span', { class: 'aav-emoji' }, '👷')), { once: true });
   const btn = el('button', { class: 'helper-btn icon', type: 'button', 'aria-label': 'Онлайн Ааваас зөвлөгөө авах' }, img, el('span', { class: 'helper-q', 'aria-hidden': 'true' }, '?'));
-  let i = -1, timer = 0;
+  let i = -1, timer = 0, previous;
   btn.addEventListener('click', () => {
+    if (previous !== tipsNow) { previous = tipsNow; i = -1; }
     i = (i + 1) % tipsNow.length;
     bub.replaceChildren(el('b', null, 'Онлайн Аав'), el('span', null, rich(tipsNow[i])));
     bub.hidden = false; sfx.pop();
@@ -227,14 +228,15 @@ function soundButtons() {
 }
 function topbar() {
   return el('header', { class: 'topbar' },
-    el('a', { class: 'brand', href: '#/' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '🔬'), el('span', { class: 'brand-t' }, 'Аавын 3D лаб')),
+    el('a', { class: 'brand', href: '#/', 'aria-label': 'Аавын 3D лабын нүүр' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '🔬'), el('span', { class: 'brand-t' }, 'Аавын 3D лаб')),
     el('span', { class: 'star-count', title: 'Нийт од' }, '★ ', el('b', null, String(totalStars()))),
     el('nav', { class: 'top-actions', 'aria-label': 'Үндсэн цэс' },
       ...soundButtons(),
-      el('button', { class: 'btn ghost sm', type: 'button', onclick: openTransfer }, '⇄', el('span', { class: 'wide-only' }, ' Ахиц шилжүүлэх')),
-      el('a', { class: 'btn ghost sm', href: '#/ehtseg-eh' }, '👪', el('span', { class: 'wide-only' }, ' Эцэг эхэд'))));
+      el('button', { class: 'btn ghost sm', type: 'button', onclick: openTransfer, 'aria-label': 'Ахиц шилжүүлэх' }, '⇄', el('span', { class: 'wide-only' }, ' Ахиц шилжүүлэх')),
+      el('a', { class: 'btn ghost sm', href: '#/ehtseg-eh', 'aria-label': 'Эцэг эхэд' }, '👪', el('span', { class: 'wide-only' }, ' Эцэг эхэд'))));
 }
 function setScreen(title) {
+  document.querySelector('.helper-bubble').hidden = true;
   if (disposeLab) { try { disposeLab(); } catch (e) { /* аль хэдийн цэвэрлэгдсэн */ } disposeLab = null; }
   refreshers = [];
   document.title = title ? `${title} — Аавын 3D лаб` : 'Аавын 3D лаб — физик, биологи, хими, математик';
@@ -243,7 +245,7 @@ function setScreen(title) {
 /* ── нүүр ── */
 function renderHome() {
   setScreen(); setTrack('lab'); tipsNow = GEN_TIPS;
-  app.className = 'app';
+  app.className = 'app home-view';
   const today = CATALOG.find(l => l.today && l.ready);
   const total = totalStars(), max = CATALOG.length * 5, ready = CATALOG.filter(l => l.ready).length;
   app.replaceChildren(topbar(), el('main', { class: 'home' },
@@ -320,8 +322,10 @@ async function renderLesson(id) {
   }
   if (location.hash !== `#/${id}`) return;   // хэрэглэгч өөр тийш шилжсэн
   rec(id); mark(id);
-  tipsNow = [...L.concepts.map(c => `**${c.title}.** ${c.text}`), ...GEN_TIPS];
-  const main = el('main', { class: 'lesson-main' }, lessonHead(meta, L), lessonNav(),
+  const math = meta.subject === 'matematik';
+  tipsNow = [...L.concepts.map(c => `**${c.title}**\n${c.text}`), ...GEN_TIPS];
+  if (math) tipsNow = [L.lab.hint, ...tipsNow.filter(t => !t.startsWith('3D лабораторид'))];
+  const main = el('main', { class: 'lesson-main' }, lessonHead(meta, L), lessonNav(math),
     el('div', { class: 'l-grid' }, labSection(L), ideasSection(L), examplesSection(L), practiceSection(L), quizSection(L), mistakesSection(L), summarySection(L)));
   app.replaceChildren(topbar(), sidebar(meta), main);
   window.scrollTo(0, 0);
@@ -352,12 +356,16 @@ function lessonHead(meta, L) {
     el('div', { class: 'l-head-row' },
       el('div', { class: 'goals' }, el('p', { class: 'goals-t' }, 'Энэ хичээлээр сурах зүйл:'), el('ol', null, ...L.goals.map(g => el('li', null, g)))),
       aav('hello', L.intro, 'head-aav')),
-    el('p', { class: 'star-help' }, 'Од: 3D лаборатори · Амархан · Дунд · Хүнд · Тест (5-аас 4+)'));
+    el('p', { class: 'star-help' }, meta.subject === 'matematik'
+      ? `5 од цуглуулаарай! Лабораторийг дуусгаад 1 од авна. Түвшин бүрд ${NEED} бодлого зөв бодож 1 од аваарай. Тестийн 5 асуултаас дор хаяж 4-т зөв хариулбал бас 1 од авна.`
+      : 'Од: 3D лаборатори · Амархан · Дунд · Хүнд · Тест (5-аас 4+)'));
 }
-function lessonNav() {
+function lessonNav(math) {
+  const short = ['Лаб', 'Онол', 'Жишээ', 'Бодъё', 'Тест', 'Тойм'];
   const items = [['sec-lab', '🧪 3D лаборатори'], ['sec-ideas', '💡 Ойлголт'], ['sec-ex', '📝 Жишээ'], ['sec-practice', '✏️ Өөрөө бод'], ['sec-quiz', '✅ Тест'], ['sec-sum', '📋 Тойм']];
   return el('nav', { class: 'l-nav', 'aria-label': 'Хичээлийн хэсгүүд' },
-    ...items.map(([id, t]) => el('button', { class: 'chip-btn', type: 'button', onclick: () => scrollTo(document.getElementById(id)) }, t)));
+    ...items.map(([id, t], i) => el('button', { class: 'chip-btn', type: 'button', onclick: () => scrollTo(document.getElementById(id)) },
+      math ? [el('span', { class: 'nav-long' }, t), el('span', { class: 'nav-short' }, short[i])] : t)));
 }
 
 function labSection(L) {
@@ -436,7 +444,9 @@ function practiceSection(L) {
   drawTabs(); next();
   const sec = el('section', { class: 'card practice', id: 'sec-practice' },
     el('h2', null, '✏️ Өөрөө бод'),
-    el('p', { class: 'muted' }, `Түвшин бүрд ${NEED} бодлого зөв бодвол од авна. Буруу бол Онлайн Аав зөвлөгөө өгнө.`),
+    el('p', { class: 'muted' }, L.id.startsWith('m-')
+      ? `Түвшин бүрд ${NEED} бодлого зөв бодвол 1 од авна. Сонголттой бодлогод эхний оролдлогоор, тоон хариутай бодлогод гурван оролдлогын дотор зөв хариулаарай. Гацвал «Зөвлөгөө» товчийг дараарай.`
+      : `Түвшин бүрд ${NEED} бодлого зөв бодвол од авна. Буруу бол Онлайн Аав зөвлөгөө өгнө.`),
     tabs, body);
   sec.openItem = (lv, item) => { level = lv; drawTabs(); next(item); scrollTo(sec); };
   return sec;
@@ -544,7 +554,7 @@ function quizSection(L) {
     if (i >= L.quiz.length) { finish(); return; }
     const q = L.quiz[i];
     const fb = el('div', { class: 'fb', 'aria-live': 'polite' });
-    const nextBtn = el('button', { class: 'btn primary', type: 'button', hidden: true, onclick: () => { i++; ask(); } }, i + 1 < L.quiz.length ? 'Дараагийн асуулт →' : 'Дүн харах →');
+    const nextBtn = el('button', { class: 'btn primary', type: 'button', hidden: true, onclick: () => { if (answered) { i++; ask(); } } }, i + 1 < L.quiz.length ? 'Дараагийн асуулт →' : 'Дүн харах →');
     let answered = false;
     const body = el('div', { class: 'problem' });
     function answer(v, btn) {
@@ -628,8 +638,8 @@ function summarySection(L) {
     el('h3', null, 'Нэр томьёо'),
     el('dl', { class: 'gloss' }, ...L.glossary.flatMap(([t, d]) => [el('dt', null, t), el('dd', null, d)])),
     L.links && L.links.length ? el('div', { class: 'links no-print' }, el('h3', null, '🔗 Цааш судлах'),
-      el('ul', null, ...L.links.map(k => el('li', null, el('a', { href: k.url, target: '_blank', rel: 'noopener' }, k.title), k.note ? ` — ${k.note}` : ''))),
-      el('p', { class: 'muted small' }, 'Симуляц: PhET Interactive Simulations, University of Colorado Boulder (', el('a', { href: 'https://phet.colorado.edu/en/licensing', target: '_blank', rel: 'noopener' }, 'CC BY-NC'), '). Гадаад сайт шинэ цонхонд нээгдэнэ.')) : null);
+      el('ul', null, ...L.links.map(k => el('li', null, el('a', k.url.startsWith('#/') ? { href: k.url } : { href: k.url, target: '_blank', rel: 'noopener' }, k.title), k.note ? ` — ${k.note}` : ''))),
+      L.links.some(k => !k.url.startsWith('#/')) ? el('p', { class: 'muted small' }, 'Симуляц: PhET Interactive Simulations, University of Colorado Boulder (', el('a', { href: 'https://phet.colorado.edu/en/licensing', target: '_blank', rel: 'noopener' }, 'CC BY-NC'), '). Гадаад сайт шинэ цонхонд нээгдэнэ.') : null) : null);
 }
 
 /* ── эцэг эхэд ── */

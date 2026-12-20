@@ -9,7 +9,7 @@ export function workshop(rounds,build) {
     S.controls.enabled=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Тайзны дээд хэсэг цэсний ард ороход алхмын дугаар асуулттайгаа үлдэнэ.
-    const withQuestion=/^m-[234]-/.test(lessonId);
+    const withQuestion=/^m-[2345]-/.test(lessonId);
     const top=h('div',{class:withQuestion?'math-step small':'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
     const ask=h('div',{class:'classify-q','aria-live':'polite','aria-atomic':'true'}), row=h('div',{class:'classify-row'});
     const feedback=h('div',{class:'math-feedback','aria-live':'polite'});
@@ -149,8 +149,9 @@ export function dial(rounds,build) {
       touch(x,y,phase) {
         // Тайзны дээд хэсгийг товшвол туршина. Доод хуваарийг чирвэл хариу сонгоно.
         if(game.tryIt) {
-          if(phase==='pointerdown') trial=y>=0&&y<.6;
-          if(y>=0&&y<.6) {
+          const upper=y>=0&&y<(game.split??.6);
+          if(phase==='pointerdown') trial=upper;
+          if(upper) {
             if(trial&&phase==='pointerup') game.tryIt();
             return;
           }
@@ -163,6 +164,60 @@ export function dial(rounds,build) {
         if(time>=1) return;
         time=Math.min(1,time+dt*3);
         game.animate?.(time);
+      }
+    };
+  });
+}
+
+// Алгебрын дөрвөн тоглоомын тоон товчлуур, хоёр төлөвтэй үзүүлэн.
+export function algebra(rounds,actions,build,min=0) {
+  return dial(rounds.map(r=>({...r,min,max:min+9,start:min})),ctx=>{
+    const {box,row,log,reduced,sfx}=ctx;
+    const keys=Array.from({length:10},(_,i)=>tile(box,(i-4.5)*1.23,-1.86,0,1.15,1.18));
+    const game=build(ctx);
+    let round,value,t,target,toggle,solved;
+    function render() { game.show(round,t,value,solved); }
+    function change(end) {
+      target=end;
+      if(reduced) t=end;
+      toggle.textContent=actions[1-end];
+      render();
+    }
+    return {
+      split:.565,
+      start(r) {
+        round=r;
+        solved=false;
+        t=0;
+        toggle=button(actions[0],()=>{
+          change(1-target);
+          sfx.pop();
+        },'btn ghost math-jump');
+        row.append(toggle);
+        change(0);
+      },
+      tryIt(){toggle.click();},
+      tick(dt) {
+        game.tick?.(dt);
+        if(t===target) return;
+        t=target?Math.min(1,t+dt*3):Math.max(0,t-dt*3);
+        render();
+      },
+      pick:(_,u)=>min+Math.round(4.5+(u-.5)*14/1.21),
+      draw(r,n) {
+        value=n;
+        keys.forEach((k,i)=>{
+          const v=i+min;
+          k.paint(String(v).replace('-','−'),v===n?0xffbd40:0x215482,v===n);
+        });
+        if(r===round) render();
+        return r.prompt+' · '+String(n).replace('-','−');
+      },
+      retry:r=>r.tip,
+      win(r) {
+        solved=true;
+        change(1);
+        log.textContent=r.result;
       }
     };
   });

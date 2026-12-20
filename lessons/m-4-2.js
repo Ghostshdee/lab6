@@ -1,6 +1,6 @@
 import {task,problem} from './math3d.js';
 import {dial,tile} from './workshop.js';
-import {THREE as T,button,canvasTexture} from './kit.js';
+import {THREE as T,button,canvasTexture,h} from './kit.js';
 import {mixed,frac,parts} from './fractions.js';
 
 const rounds=[
@@ -62,12 +62,15 @@ const mount=dial(rounds,({box,scene,row,log,reduced,sfx})=>{
   pin.geometry=new T.SphereGeometry(.34,16,12);
   const labels=[tile(box,x(0),-1.03,0,1.11,.94),tile(box,x(8),-1.03,0,1.11,.94)];
   labels.forEach((key,i)=>key.paint(i,0x176381));
-  let spin,from,to,time,outcome;
+  const status=h('span',{class:'spin-result',role:'status','aria-live':'polite','aria-atomic':'true'});
+  let spin,from,to,time,outcome,turn;
   function rotate() {
     needle.rotation.z=from+(to-from)*(1-(1-time)**3);
     if(time===1) {
       needle.rotation.z=-outcome*step;
-      spin.textContent='Зүү '+(outcome+1)+' заалаа · Дахин эргүүлэх';
+      const result='Зүү '+(outcome+1)+' заалаа';
+      spin.textContent=result+' · Дахин эргүүлэх';
+      status.textContent='Эргэлт '+(++turn)+'. '+result+'.';
       spin.disabled=false;
     }
   }
@@ -86,10 +89,12 @@ const mount=dial(rounds,({box,scene,row,log,reduced,sfx})=>{
     tryIt:roll,
     start() {
       time=1;
+      turn=0;
+      status.textContent='';
       needle.rotation.z=step/2;
       paint([]);
       spin=button('Зүүг эргүүлэх',roll,'btn choice math-jump');
-      row.append(spin);
+      row.append(spin,status);
     },
     tick(dt) {
       if(time>=1) return;

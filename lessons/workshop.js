@@ -48,6 +48,7 @@ export function workshop(rounds,build) {
       pointer=null;
       feedback.textContent='';
       const r=rounds[index];
+      if(r.alt) stage.setAttribute('aria-label',r.alt);
       top.textContent=(index+1)+'/'+rounds.length+'  ·  '+r.label;
       ask.replaceChildren(...parts(r.ask));
       game.start(r);

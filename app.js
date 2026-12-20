@@ -430,20 +430,52 @@ function practiceSection(L) {
   let level = 'easy';
   const pos = { easy: 0, mid: 0, hard: 0 };
   const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Түвшин' });
-  const body = el('div', { class: 'p-body' });
+  const panels = {};
+  for (const k of LEVELS) {
+    panels[k] = el('div', { class: 'p-body', id: 'practice-' + k, role: 'tabpanel', 'aria-labelledby': 'tab-' + k, tabindex: 0 });
+    tabs.append(el('button', { role: 'tab', type: 'button', id: 'tab-' + k, 'aria-controls': panels[k].id,
+      onkeydown: e => moveTab(e, k), onclick: () => {
+        if (level === k) panels[k].querySelector('.q').focus();
+        else select(k);
+      } }));
+  }
+  function select(k, item, focusQuestion = true) {
+    if (level !== k) panels[level].replaceChildren();
+    level = k;
+    drawTabs();
+    next(item, focusQuestion);
+  }
+  function moveTab(e, k) {
+    const i = LEVELS.indexOf(k), last = LEVELS.length - 1;
+    let target;
+    if (e.key === 'ArrowRight') target = i === last ? 0 : i + 1;
+    else if (e.key === 'ArrowLeft') target = i === 0 ? last : i - 1;
+    else if (e.key === 'Home') target = 0;
+    else if (e.key === 'End') target = last;
+    else return;
+    e.preventDefault();
+    if (LEVELS[target] !== level) select(LEVELS[target], null, false);
+    tabs.children[target].focus();
+  }
   function drawTabs() {
     const r = rec(L.id);
-    tabs.replaceChildren(...LEVELS.map(k => {
+    LEVELS.forEach((k, i) => {
       const n = Math.min(r.lv[k] || 0, NEED), done = n >= NEED;
-      return el('button', { class: 'tab' + (k === level ? ' on' : '') + (done ? ' done' : ''), role: 'tab', type: 'button', 'aria-selected': String(k === level), onclick: () => { level = k; drawTabs(); next(); } },
+      const tab = tabs.children[i];
+      panels[k].hidden = k !== level;
+      tab.className = 'tab' + (k === level ? ' on' : '') + (done ? ' done' : '');
+      tab.tabIndex = k === level ? 0 : -1;
+      tab.setAttribute('aria-selected', String(k === level));
+      tab.replaceChildren(
         el('span', { class: 'tab-st', 'aria-hidden': 'true' }, L.id.startsWith('m-') ? (done ? '★' : '☆') : '★'.repeat(LV_STARS[k])), ` ${LV_NAME[k]} `, el('span', { class: 'tab-n' }, done ? '✓' : `${n}/${NEED}`));
-    }));
+    });
   }
-  function next(item) {
+  function next(item, focusQuestion = true) {
+    const body = panels[level];
     const list = L.practice[level];
     const it = item || list[pos[level]++ % list.length];
     body.replaceChildren(problemCard(L, it, level, drawTabs, () => next()));
-    if (body.isConnected) body.querySelector('.q').focus({ preventScroll: !!item });
+    if (focusQuestion && body.isConnected) body.querySelector('.q').focus({ preventScroll: !!item });
   }
   refreshers.push(drawTabs);
   drawTabs(); next();
@@ -452,8 +484,8 @@ function practiceSection(L) {
     el('p', { class: 'muted' }, L.id.startsWith('m-')
       ? `Түвшин бүрд ${NEED} бодлого зөв бодвол 1 од авна. Сонголттой бодлогод эхний оролдлогоор, тоон хариутай бодлогод гурван оролдлогын дотор зөв хариулаарай. Гацвал «Зөвлөгөө» товчийг дараарай.`
       : `Түвшин бүрд ${NEED} бодлого зөв бодвол од авна. Буруу бол Онлайн Аав зөвлөгөө өгнө.`),
-    tabs, body);
-  sec.openItem = (lv, item) => { level = lv; drawTabs(); next(item); scrollTo(sec); };
+    tabs, ...Object.values(panels));
+  sec.openItem = (lv, item) => { select(lv, item); scrollTo(sec); };
   return sec;
 }
 
@@ -531,6 +563,7 @@ function problemCard(L, it, level, onChange, onNext) {
       fill(fb, el('span', { class: 'good' }, counts ? '✓ Зөв!' : '✓ Зөв! (Од авахын тулд дараагийнхыг эхний оролдлогоор олоорой.)'),
         gained ? el('span', { class: 'gain' }, ` ★ ${LV_NAME[level]} түвшний од!`) : null);
       coach.replaceChildren(aav('yay', gained ? `${R.pick(PRAISE)} ${LV_NAME[level]} түвшинг давлаа!` : R.pick(PRAISE), 'coach-aav'));
+      if (btn && tries && !solBox.childElementCount) showSolution();
       finish(); onChange();
     } else {
       tries++;
@@ -543,6 +576,11 @@ function problemCard(L, it, level, onChange, onNext) {
         fb.replaceChildren(el('span', { class: 'no' }, '✗ Энэ удаа бодолтыг хамт харъя.'));
         coach.replaceChildren(aav('point', L.id.startsWith('m-') ? 'Бодолтыг алхам алхмаар уншаад дараагийн бодлогыг өөрөө бодоорой.' : 'Залуу минь, алдаа бол сурахын нэг хэсэг. Бодолтыг алхам алхмаар хар, дараагийнхыг өөрөө бодоорой.', 'coach-aav'));
         showSolution(); finish();
+      } else if (btn && tries === p.choices.length - 1) {
+        fb.replaceChildren(el('span', { class: 'no' }, '✗ Бодолтыг уншаад зөв хариуг сонгоорой.'));
+        coach.replaceChildren();
+        hintBtn.disabled = true;
+        showSolution();
       } else {
         fb.replaceChildren(el('span', { class: 'no' }, tries === 1 ? '✗ Буруу байна.' : '✗ Дахиад нэг удаа!'));
         showHint(tries, false);

@@ -108,7 +108,7 @@ export function journey({min,max,step=1,colors,rounds,rhythm}) {
     function highlight() {
       const from=round.origin ?? round.start;
       tag.hidden=!round.tag;
-      tag.textContent=round.tag||'';
+      tag.textContent=round.place && solved ? num(at) : round.tag||'';
       arcs.forEach((arc,i)=>{
         const n=min+i*step;
         arc.visible=n>=Math.min(0,at)&&n<Math.max(0,at);

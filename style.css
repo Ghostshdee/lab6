@@ -362,8 +362,8 @@ p { margin: 0 0 .6em; }
 .theme-matematik .chip-btn, .theme-matematik .btn.sm, .theme-matematik .link-btn { min-height: 44px; }
 .theme-matematik .l-nav { padding-block: 6px; }
 .theme-matematik .star-help { font-size: .94rem; opacity: 1; }
-.theme-matematik .stage-wrap { scroll-margin-top: 122px; }
-.theme-matematik .chapter, .theme-matematik .lesson-card { scroll-margin-top: 68px; }
+.theme-matematik :is(.stage-wrap, .stage, .stage canvas, .lab-panel button) { scroll-margin-top: 122px; }
+.subject.theme-matematik, .theme-matematik .subject-head, .theme-matematik .chapter, .theme-matematik .lesson-card { scroll-margin-top: 68px; }
 .theme-matematik .l-head .stars .off { color: #e6aabd; }
 .theme-matematik .lesson-card .stars .off { color: #94877b; }
 .theme-matematik .lesson-card .stars { color: #a76100; }

@@ -357,7 +357,7 @@ function lessonHead(meta, L) {
       el('div', { class: 'goals' }, el('p', { class: 'goals-t' }, 'Энэ хичээлээр сурах зүйл:'), el('ol', null, ...L.goals.map(g => el('li', null, g)))),
       aav('hello', L.intro, 'head-aav')),
     el('p', { class: 'star-help' }, meta.subject === 'matematik'
-      ? `5 од цуглуулаарай! Лабораторийг дуусгаад 1 од авна. Түвшин бүрд ${NEED} бодлого зөв бодож 1 од аваарай. Тестийн 5 асуултаас дор хаяж 4-т зөв хариулбал бас 1 од авна.`
+      ? `5 од цуглуулаарай! Лабораторийн даалгавраа дуусгаад 1 од авна. Түвшин бүрд ${NEED} бодлого зөв бодоод нийт 3 од аваарай. Тестийн 5 асуултаас дор хаяж 4-т зөв хариулбал бас 1 од авна.`
       : 'Од: 3D лаборатори · Амархан · Дунд · Хүнд · Тест (5-аас 4+)'));
 }
 function lessonNav(math) {
@@ -432,7 +432,7 @@ function practiceSection(L) {
     tabs.replaceChildren(...LEVELS.map(k => {
       const n = Math.min(r.lv[k] || 0, NEED), done = n >= NEED;
       return el('button', { class: 'tab' + (k === level ? ' on' : '') + (done ? ' done' : ''), role: 'tab', type: 'button', 'aria-selected': String(k === level), onclick: () => { level = k; drawTabs(); next(); } },
-        el('span', { class: 'tab-st', 'aria-hidden': 'true' }, '★'.repeat(LV_STARS[k])), ` ${LV_NAME[k]} `, el('span', { class: 'tab-n' }, done ? '✓' : `${n}/${NEED}`));
+        el('span', { class: 'tab-st', 'aria-hidden': 'true' }, L.id.startsWith('m-1-') ? (done ? '★' : '☆') : '★'.repeat(LV_STARS[k])), ` ${LV_NAME[k]} `, el('span', { class: 'tab-n' }, done ? '✓' : `${n}/${NEED}`));
     }));
   }
   function next(item) {
@@ -462,6 +462,10 @@ function signButton(L, input) {
     input.focus();
   } }, '±');
 }
+// Бүхэл тоон хариунд хэмжилтийн алдааны хүлцэл хэрэглэхгүй.
+const answerMatches = (id, v, p) => id.startsWith('m-1-') && p.tol == null
+  ? /^-?\d+(?:[.,]0+)?$/.test(v) && Number(v.replace(',', '.')) === p.answer
+  : numOk(v, p.answer, p.tol);
 const signed = v => v.trim().replace(/^−/, '-').replace(/^\+(?=\d)/, '');
 
 function problemCard(L, it, level, onChange, onNext) {
@@ -485,7 +489,7 @@ function problemCard(L, it, level, onChange, onNext) {
   function showHint(n, asked) {
     hints = Math.min(n, p.hints.length);
     const lines = p.hints.slice(0, hints).map((t, i) => `💡 ${i + 1}: ${t}`).join('\n');
-    coach.replaceChildren(aav(asked ? 'think' : 'again', `${asked ? 'Залуу минь, ' : 'Дахиад нэг оролдоод үз. '}${lines}`, 'coach-aav'));
+    coach.replaceChildren(aav(asked ? 'think' : 'again', L.id.startsWith('m-1-') ? lines : `${asked ? 'Залуу минь, ' : 'Дахиад нэг оролдоод үз. '}${lines}`, 'coach-aav'));
     if (hints >= p.hints.length) hintBtn.disabled = true;
   }
   function showSolution() {
@@ -501,7 +505,7 @@ function problemCard(L, it, level, onChange, onNext) {
     if (done) return;
     if (p.type === 'num' && L.id.startsWith('m-')) v = signed(v);
     if (p.type === 'num' && !isNum(v)) { fb.replaceChildren(el('span', { class: 'warn' }, 'Тоо бичээрэй.')); return; }
-    const ok = p.type === 'num' ? numOk(v, p.answer, p.tol) : v === p.answer;
+    const ok = p.type === 'num' ? answerMatches(L.id, v, p) : v === p.answer;
     const r = rec(L.id);
     if (ok) {
       if (btn) btn.classList.add('ok');
@@ -525,7 +529,7 @@ function problemCard(L, it, level, onChange, onNext) {
       mark(L.id);
       if (tries >= 3) {
         fb.replaceChildren(el('span', { class: 'no' }, '✗ Энэ удаа бодолтыг хамт харъя.'));
-        coach.replaceChildren(aav('point', 'Залуу минь, алдаа бол сурахын нэг хэсэг. Бодолтыг алхам алхмаар хар, дараагийнхыг өөрөө бодоорой.', 'coach-aav'));
+        coach.replaceChildren(aav('point', L.id.startsWith('m-1-') ? 'Бодолтыг алхам алхмаар уншаад дараагийн бодлогыг өөрөө бодоорой.' : 'Залуу минь, алдаа бол сурахын нэг хэсэг. Бодолтыг алхам алхмаар хар, дараагийнхыг өөрөө бодоорой.', 'coach-aav'));
         showSolution(); finish();
       } else {
         fb.replaceChildren(el('span', { class: 'no' }, tries === 1 ? '✗ Буруу байна.' : '✗ Дахиад нэг удаа!'));
@@ -535,7 +539,7 @@ function problemCard(L, it, level, onChange, onNext) {
     }
   }
   return el('div', { class: 'problem' },
-    el('p', { class: 'p-tag' }, `${'★'.repeat(LV_STARS[level])} ${LV_NAME[level]}`),
+    el('p', { class: 'p-tag' }, L.id.startsWith('m-1-') ? `${LV_NAME[level]} · ${it.title}` : `${'★'.repeat(LV_STARS[level])} ${LV_NAME[level]}`),
     el('p', { class: 'q' }, rich(p.q)), answer, fb, coach, solBox, actions);
 }
 
@@ -562,7 +566,7 @@ function quizSection(L) {
       if (q.type === 'num' && L.id.startsWith('m-')) v = signed(v);
       if (q.type === 'num' && !isNum(v)) { fb.replaceChildren(el('span', { class: 'warn' }, 'Тоо бичээрэй.')); return; }
       answered = true;
-      const ok = q.type === 'num' ? numOk(v, q.answer, q.tol) : v === q.answer;
+      const ok = q.type === 'num' ? answerMatches(L.id, v, q) : v === q.answer;
       if (ok) score++; else wrong.push(i);
       if (ok) sfx.ok(); else sfx.bad();
       if (btn) btn.classList.add(ok ? 'ok' : 'bad');

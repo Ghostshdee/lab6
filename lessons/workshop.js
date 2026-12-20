@@ -11,7 +11,7 @@ export function workshop(rounds,build) {
     // Тайзны дээд хэсэг цэсний ард ороход алхмын дугаар асуулттайгаа үлдэнэ.
     const withQuestion=/^m-[23]-/.test(lessonId);
     const top=h('div',{class:withQuestion?'math-step small':'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
-    const ask=h('div',{class:'classify-q'}), row=h('div',{class:'classify-row'});
+    const ask=h('div',{class:'classify-q','aria-live':'polite','aria-atomic':'true'}), row=h('div',{class:'classify-row'});
     const feedback=h('div',{class:'math-feedback','aria-live':'polite'});
     if(!withQuestion) overlay.append(top);
     overlay.append(log);

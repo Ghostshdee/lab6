@@ -164,7 +164,7 @@ p { margin: 0 0 .6em; }
 .side-l:hover { background: var(--soft); }
 .side-l.on { background: var(--tint); font-weight: 900; color: var(--accent); }
 .side-l.soon { color: var(--muted); }
-.side-st { font-size: .8rem; color: #c98a10; white-space: nowrap; }
+.side-st { font-size: .8rem; color: #855300; white-space: nowrap; }
 
 .lesson-main { min-width: 0; padding-bottom: 96px; }   /* Аавын хөвөгч товч доод агуулгыг халхлахгүй */
 .l-head { position: relative; margin: 12px 12px 0; padding: 18px 18px 14px; border-radius: 24px; color: #fff; background: linear-gradient(120deg, var(--a) 0%, var(--mid) 48%, var(--b) 100%); box-shadow: 0 10px 30px color-mix(in srgb, var(--b) 30%, transparent); }
@@ -288,6 +288,7 @@ p { margin: 0 0 .6em; }
 .problem { display: grid; gap: 10px; }
 .p-tag { margin: 0; font-size: .8rem; font-weight: 900; color: var(--muted); }
 .q { font-size: 1.12rem; font-weight: 700; margin: 0; }
+.q, .score { scroll-margin-top: 122px; }
 .ans-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ans { flex: 1 1 140px; min-width: 0; min-height: 50px; padding: 10px 14px; font-size: 1.2rem; font-weight: 800; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
 .ans:focus { border-color: var(--accent); outline: none; }
@@ -322,13 +323,18 @@ p { margin: 0 0 .6em; }
 
 /* ── алдааны дэвтэр, тойм ── */
 .mist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.mist-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--soft); }
+.mist-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--soft); }
+.mist-t { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .mist-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .mist-list .btn { grid-column: 1 / -1; }
+}
 .mist-list li.fixed { background: var(--ok-bg); }
 .mist-list li.fixed .mist-t, .mist-list li.fixed .mist-n { color: #145b3c; }
 .mist-n { font-size: .85rem; color: var(--bad); font-weight: 800; }
 .sum-list { padding-left: 1.2em; }
 .sum-list li { margin: 6px 0; }
-.gloss { display: grid; gap: 4px 12px; grid-template-columns: max-content 1fr; }
+.gloss { display: grid; gap: 4px 12px; grid-template-columns: fit-content(42%) minmax(0, 1fr); overflow-wrap: anywhere; }
 .gloss dt { font-weight: 900; }
 .gloss dd { margin: 0; color: #3a4064; }
 .links { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }

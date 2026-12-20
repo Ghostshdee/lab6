@@ -83,7 +83,7 @@ function topicImg(id, cls) {
   const subject = SUBJECTS.find(s => s.id === meta?.subject);
   const fallback = () => el('span', { class: cls + ' topic-symbol', 'aria-hidden': 'true' }, subject.icon);
   if (subject?.hasArt === false) return fallback();
-  const img = el('img', { class: cls, src: `assets/topics/${id}.webp`, alt: '', decoding: 'async' });
+  const img = el('img', { class: cls, loading: cls === 'lc-img' ? 'lazy' : 'eager', src: `assets/topics/${id}.webp`, alt: '', decoding: 'async' });
   img.addEventListener('error', () => subject ? img.replaceWith(fallback()) : img.remove(), { once: true });
   return img;
 }
@@ -330,6 +330,8 @@ async function renderLesson(id) {
   const main = el('main', { class: 'lesson-main' }, lessonHead(meta, L), lessonNav(math),
     el('div', { class: 'l-grid' }, labSection(L), ideasSection(L), examplesSection(L), practiceSection(L), quizSection(L), mistakesSection(L), summarySection(L)));
   app.replaceChildren(topbar(), sidebar(meta), main);
+  const sideStars = app.querySelector('.side-l.on .side-st');
+  refreshers.push(() => { sideStars.textContent = `${starsOf(id)}★`; });
   window.scrollTo(0, 0);
   mountLab(L);
 }
@@ -441,6 +443,7 @@ function practiceSection(L) {
     const list = L.practice[level];
     const it = item || list[pos[level]++ % list.length];
     body.replaceChildren(problemCard(L, it, level, drawTabs, () => next()));
+    if (body.isConnected) body.querySelector('.q').focus({ preventScroll: !!item });
   }
   refreshers.push(drawTabs);
   drawTabs(); next();
@@ -549,7 +552,7 @@ function problemCard(L, it, level, onChange, onNext) {
   }
   return el('div', { class: 'problem' },
     el('p', { class: 'p-tag' }, L.id.startsWith('m-') ? `${LV_NAME[level]} · ${it.title}` : `${'★'.repeat(LV_STARS[level])} ${LV_NAME[level]}`),
-    el('p', { class: 'q' }, rich(p.q)), answer, fb, coach, solBox, actions);
+    el('p', { class: 'q', tabindex: -1 }, rich(p.q)), answer, fb, coach, solBox, actions);
 }
 
 function quizSection(L) {
@@ -597,8 +600,9 @@ function quizSection(L) {
     }
     body.append(
       el('div', { class: 'quiz-dots', 'aria-label': `${L.quiz.length}-аас ${i + 1}-р асуулт` }, ...L.quiz.map((_, k) => el('span', { class: 'dot' + (k < i ? (wrong.includes(k) ? ' bad' : ' ok') : k === i ? ' on' : '') }))),
-      el('p', { class: 'q' }, `${i + 1}. `, rich(q.q)), ansEl, fb, nextBtn);
+      el('p', { class: 'q', tabindex: -1 }, `${i + 1}. `, rich(q.q)), ansEl, fb, nextBtn);
     sec.replaceChildren(el('h2', null, '✅ Шалгах тест'), body);
+    body.querySelector('.q').focus();
   }
   function finish() {
     const r = rec(L.id);
@@ -610,9 +614,10 @@ function quizSection(L) {
     const n = L.quiz.length;
     const msg = score === n ? 'Төгс! Бүгдийг зөв хариуллаа 🎉 Аав нь чамаар бахархаж байна!' : score >= 4 ? 'Мундаг! Тестийн од авлаа ★' : 'Залуу минь, бага зэрэг давтаад дахин оролдоорой. Чи чадна!';
     sec.replaceChildren(el('h2', null, '✅ Шалгах тест'),
-      el('div', { class: 'score' }, el('b', null, `${score}/${n}`)),
+      el('div', { class: 'score', role: 'heading', 'aria-level': 3, tabindex: -1, 'aria-label': `Тестийн дүн. ${n} асуултаас ${score} зөв.` }, el('b', null, `${score}/${n}`)),
       aav(score >= 4 ? 'yay' : 'again', msg),
       el('button', { class: 'btn primary', type: 'button', onclick: start }, 'Дахин өгөх'));
+    sec.querySelector('.score').focus();
   }
   intro();
   return sec;
@@ -636,8 +641,8 @@ function mistakesSection(L) {
             el('span', { class: 'mist-n' }, `${x.n} удаа`),
             x.item.quiz
               ? el('button', { class: 'btn ghost sm', type: 'button', onclick: () => scrollTo(document.getElementById('sec-quiz')) }, 'Тест')
-              : el('button', { class: 'btn ghost sm', type: 'button', onclick: () => document.getElementById('sec-practice').openItem(x.item.level, x.item.it) }, 'Дахин бодох'))))
-        : aav('yay', 'Одоогоор алдаа алга. Буруу бодсон бодлого энд хадгалагдаж, дахин бодох боломжтой.'));
+              : el('button', { class: 'btn ghost sm', type: 'button', onclick: () => document.getElementById('sec-practice').openItem(x.item.level, x.item.it) }, 'Ижил төрлийн бодлого бодох'))))
+        : aav('yay', 'Одоогоор алдаа алга. Буруу бодсон бодлогын төрөл, алдсан тестийн асуулт энд харагдана. Ижил төрлийн бодлого бодож давтаарай.'));
   }
   refreshers.push(draw);
   draw();

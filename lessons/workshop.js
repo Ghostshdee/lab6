@@ -34,10 +34,13 @@ export function workshop(rounds,build) {
       sfx.ok();
       const last=index===rounds.length-1;
       if(last&&!awarded) { awarded=true; completeLab(); }
-      row.replaceChildren(button(last?'Дахин тоглох ↻':'Цааш →',()=>{
+      const next=button(last?'Дахин тоглох ↻':'Цааш →',()=>{
         index=last?0:index+1;
         start();
-      },'btn primary math-next'));
+        row.querySelector('.primary')?.focus();
+      },'btn primary math-next');
+      row.replaceChildren(next);
+      next.focus();
     }
     const game=build({box,scene,row,log,feedback,sfx,check,reduced});
     function start() {

@@ -317,6 +317,7 @@ async function renderLesson(id) {
   let L;
   try { L = (await import(`./lessons/${id}.js`)).default; }
   catch (e) {
+    if (location.hash !== `#/${id}`) return;
     console.error(e);
     app.querySelector('.lesson-main').replaceChildren(el('p', { class: 'boot' }, 'Хичээл ачаалахад алдаа гарлаа. Хуудсаа дахин ачаална уу.'));
     return;
@@ -411,11 +412,11 @@ function examplesSection(L) {
 }
 function exampleBlock(ex, i) {
   let shown = 1;
-  const list = el('ol', { class: 'steps' });
+  const list = el('ol', { class: 'steps', 'aria-live': 'polite' });
   const more = el('button', { class: 'btn ghost sm', type: 'button', onclick: () => { shown++; draw(); } }, 'Дараагийн алхам ▸');
   const all = el('button', { class: 'link-btn', type: 'button', onclick: () => { shown = ex.steps.length; draw(); } }, 'Бүгдийг харах');
   function draw() {
-    list.replaceChildren(...ex.steps.slice(0, shown).map(s => el('li', null, rich(s))));
+    list.append(...ex.steps.slice(list.childElementCount, shown).map(s => el('li', null, rich(s))));
     const done = shown >= ex.steps.length;
     more.hidden = done; all.hidden = done;
   }
@@ -481,8 +482,8 @@ function problemCard(L, it, level, onChange, onNext) {
   const p = it.gen(R);
   let tries = 0, done = false, hints = 0;
   const fb = el('div', { class: 'fb', 'aria-live': 'polite' });
-  const coach = el('div', { class: 'coach' });
-  const solBox = el('div', { class: 'solution', hidden: true });
+  const coach = el('div', { class: 'coach', 'aria-live': 'polite' });
+  const solBox = el('div', { class: 'solution', 'aria-live': 'polite' });
   const hintBtn = el('button', { class: 'btn ghost', type: 'button', onclick: () => showHint(hints + 1, true) }, '💡 Зөвлөгөө');
   const actions = el('div', { class: 'p-actions' }, hintBtn, el('button', { class: 'link-btn', type: 'button', onclick: onNext }, 'Өөр бодлого ↻'));
   let answer;
@@ -502,7 +503,6 @@ function problemCard(L, it, level, onChange, onNext) {
     if (hints >= p.hints.length) hintBtn.disabled = true;
   }
   function showSolution() {
-    solBox.hidden = false;
     solBox.replaceChildren(el('p', { class: 'sol-t' }, 'Бодолт:'), el('ol', null, ...p.solution.map(s => el('li', null, rich(s)))));
   }
   function finish() {

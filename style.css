@@ -306,6 +306,8 @@ p { margin: 0 0 .6em; }
 .gain { margin-left: 8px; font-weight: 900; color: #c98a10; }
 .explain { margin: 8px 0 0; }
 .solution { background: var(--soft); border-radius: 12px; padding: 10px 14px; }
+/* Бодолт гарахаас өмнө дэлгэц уншигчид нээлттэй байлгаж, хоосон зай авахгүй. */
+.solution:empty { position: absolute; padding: 0; }
 .sol-t { font-weight: 900; margin: 0 0 4px; }
 .solution ol { margin: 0; padding-left: 1.3em; }
 .p-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -321,7 +323,8 @@ p { margin: 0 0 .6em; }
 /* ── алдааны дэвтэр, тойм ── */
 .mist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .mist-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--soft); }
-.mist-list li.fixed { opacity: .6; }
+.mist-list li.fixed { background: var(--ok-bg); }
+.mist-list li.fixed .mist-t, .mist-list li.fixed .mist-n { color: #145b3c; }
 .mist-n { font-size: .85rem; color: var(--bad); font-weight: 800; }
 .sum-list { padding-left: 1.2em; }
 .sum-list li { margin: 6px 0; }

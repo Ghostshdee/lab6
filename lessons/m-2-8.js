@@ -72,12 +72,14 @@ const mount=dial(rounds,({box,log})=>{
 function calculate(R,a,b,c,d,subtract=false) {
   const k=b*d/gcd(b,d),u=a*(k/b),v=c*(k/d);
   const op=subtract?' − ':' + ',answer=subtract?u-v:u+v;
-  // Хүртвэрүүдийг шууд хасахад өгөгдсөн ижил хуваарийг хадгална.
   const term=(n,d)=>n<d?f(n,d):mixed(n,d);
   const expr=term(a,b)+op+term(c,d);
+  const firstStep=b===d
+    ? 'Хуваарь ижил тул хүртвэрүүдийг '+(subtract?'хасна.':'нэмнэ.')
+    : expr+' = '+f(u,k)+op+f(v,k)+'.';
   return problem(expr+' = ?',mixed(answer,k),
     ['Холимог бутархай байвал засагдах бутархай болгоорой.','Хуваарийг '+k+' болгоорой. '+(subtract?'Эхний хүртвэрээс дараагийнхыг хасаарай.':'Хүртвэрүүдийг нэмээрэй.')],
-    [b===d?'Хуваарь ижил тул хүртвэрүүдийг хасна.':expr+' = '+f(u,k)+op+f(v,k)+'.',u+op+v+' = '+answer+'.',expr+' = '+f(answer,k)+(f(answer,k)===mixed(answer,k)?'':' = '+mixed(answer,k))+'.'],options(R,answer,k));
+    [firstStep,u+op+v+' = '+answer+'.',expr+' = '+f(answer,k)+(f(answer,k)===mixed(answer,k)?'':' = '+mixed(answer,k))+'.'],options(R,answer,k));
 }
 const practice={
   easy:[

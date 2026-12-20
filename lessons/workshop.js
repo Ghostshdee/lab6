@@ -1,5 +1,5 @@
-// Машин, багц хоёрын нийтлэг тайз. Тоглоом бүр өөрийн товч, дүрсийг өгнө.
-import { THREE as T, makeStage, h, button } from './kit.js';
+// Тоглоом бүр өөрийн дүрс, алхмыг өгнө.
+import { THREE as T, makeStage, h, button, canvasTexture } from './kit.js';
 
 export function workshop(rounds,build) {
   return function mount({stage,panel,overlay,sfx,completeLab}) {
@@ -7,7 +7,7 @@ export function workshop(rounds,build) {
     const {camera,scene,renderer}=S;
     S.controls.enabled=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const top=h('div',{class:'math-top'}), log=h('div',{class:'math-log'});
+    const top=h('div',{class:'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
     const ask=h('div',{class:'classify-q'}), row=h('div',{class:'classify-row'});
     const feedback=h('div',{class:'math-feedback','aria-live':'polite'});
     overlay.append(top,log);
@@ -49,7 +49,7 @@ export function workshop(rounds,build) {
     function point(e) {
       if(locked||pointer!==e.pointerId) return;
       const rect=canvas.getBoundingClientRect();
-      game.touch(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)));
+      game.touch(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),(e.clientY-rect.top)/rect.height);
     }
     canvas.addEventListener('pointerdown',e=>{
       if(locked||pointer!==null||e.button!==0) return;
@@ -76,4 +76,73 @@ export function workshop(rounds,build) {
     S.onTick(tick);
     return ()=>S.dispose();
   };
+}
+
+// Самбарын нүүрэн дээрх тоо. Нэг хавтангийн зургийг дахин ашиглана.
+export function tile(box,x,y,z,w,h) {
+  const body=box(0x324b88,x,y,z,w,h,.45);
+  body.material=body.material.clone();
+  const map=canvasTexture(192,128,()=>{});
+  const face=new T.Mesh(new T.PlaneGeometry(.96,.93),new T.MeshBasicMaterial({map,transparent:true}));
+  face.position.z=.51;
+  body.add(face);
+  let last;
+  function paint(value,color,bright=false) {
+    body.material.color.set(color);
+    body.material.emissive.set(bright?0x653600:0);
+    const key=value+':'+bright;
+    if(last===key) return;
+    last=key;
+    const g=map.image.getContext('2d');
+    g.clearRect(0,0,192,128);
+    g.fillStyle=bright?'#111c34':'#ffffff';
+    g.font='900 102px system-ui';
+    g.textAlign='center';
+    g.fillText(String(value),96,100,178);
+    map.needsUpdate=true;
+  }
+  return {body,paint};
+}
+
+// Товч болон хүрэлтээр нэг утгыг сонгоно. Зөвхөн шалгасны дараа алхам дуусна.
+export function dial(rounds,build) {
+  return workshop(rounds,ctx=>{
+    const {row,log,feedback,sfx,check,reduced}=ctx;
+    const game=build(ctx);
+    let r,n,left,right,time;
+    function set(value,initial=false) {
+      const v=Math.max(r.min,Math.min(r.max,value));
+      if(!initial&&v===n) return;
+      n=v;
+      left.disabled=n===r.min;
+      right.disabled=n===r.max;
+      feedback.textContent='';
+      time=initial||reduced?1:0;
+      if(!initial) sfx.pop();
+      log.textContent=game.draw(r,n);
+      game.animate?.(time);
+    }
+    function submit() {
+      const ok=n===r.answer;
+      if(ok) { time=1; game.animate?.(1); game.win?.(r,n); }
+      check(ok,ok?r.why:game.retry(r,n));
+    }
+    return {
+      start(round) {
+        r=round;
+        left=button('←',()=>set(n-1),'choice');
+        right=button('→',()=>set(n+1),'choice');
+        left.setAttribute('aria-label','Өмнөх сонголт');
+        right.setAttribute('aria-label','Дараах сонголт');
+        row.replaceChildren(left,button('Шалгах',submit,'btn primary math-check'),right);
+        set(r.start,true);
+      },
+      touch(x,y) { set(game.pick?game.pick(r,x,y):r.min+Math.round(x*(r.max-r.min))); },
+      tick(dt) {
+        if(time>=1) return;
+        time=Math.min(1,time+dt*3);
+        game.animate?.(time);
+      }
+    };
+  });
 }

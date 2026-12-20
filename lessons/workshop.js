@@ -3,16 +3,19 @@ import { THREE as T, makeStage, h, button, canvasTexture } from './kit.js';
 import { parts } from './fractions.js';
 
 export function workshop(rounds,build) {
-  return function mount({stage,panel,overlay,sfx,completeLab}) {
+  return function mount({lessonId='',stage,panel,overlay,sfx,completeLab}) {
     const S=makeStage(stage,{pos:[0,3,12],target:[0,0,0],bg:0x172549});
     const {camera,scene,renderer}=S;
     S.controls.enabled=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const top=h('div',{class:'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
+    // Тайзны дээд хэсэг цэсний ард ороход алхмын дугаар асуулттайгаа үлдэнэ.
+    const withQuestion=lessonId.startsWith('m-2-');
+    const top=h('div',{class:withQuestion?'math-step small':'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
     const ask=h('div',{class:'classify-q'}), row=h('div',{class:'classify-row'});
     const feedback=h('div',{class:'math-feedback','aria-live':'polite'});
-    overlay.append(top,log);
-    panel.append(h('div',{class:'classify'},ask,row),feedback);
+    if(!withQuestion) overlay.append(top);
+    overlay.append(log);
+    panel.append(h('div',{class:'classify'},withQuestion?top:null,ask,row),feedback);
     const shape=new T.BoxGeometry(), materials=new Map();
     function box(color,x,y,z,w,height,depth) {
       if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.38,metalness:.15}));

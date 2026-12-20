@@ -390,7 +390,7 @@ function mountLab(L) {
     sfx.star();
     confetti();
   };
-  try { disposeLab = L.lab.mount({ stage, overlay, panel, completeLab, fmt, R, sfx, scraper }); }
+  try { disposeLab = L.lab.mount({ lessonId: L.id, stage, overlay, panel, completeLab, fmt, R, sfx, scraper }); }
   catch (e) {
     console.error(e);
     stage.replaceChildren(el('p', { class: 'nogl' }, '3D дэлгэц энэ төхөөрөмж дээр ажиллахгүй байна. Бусад хэсгийг ашиглаж болно.'));
@@ -463,10 +463,18 @@ function signButton(L, input) {
     input.focus();
   } }, '±');
 }
-// Бүхэл тоон хариунд хэмжилтийн алдааны хүлцэл хэрэглэхгүй.
-const answerMatches = (id, v, p) => id.startsWith('m-1-') && p.tol == null
-  ? /^-?\d+(?:[.,]0+)?$/.test(v) && Number(v.replace(',', '.')) === p.answer
-  : numOk(v, p.answer, id.startsWith('m-2-') ? (p.tol ?? 0) : p.tol);
+// Аравтын бутархайн сүүлийн цифр тоонд хөрвүүлэхэд алдагдахаас сэргийлнэ.
+function answerMatches(id, v, p) {
+  if (id.startsWith('m-2-') && p.tol == null) {
+    const [whole, fraction = ''] = v.replace(',', '.').split('.');
+    const digits = fraction.replace(/0+$/, '');
+    const normalized = whole.replace(/^(-?)0+(?=\d)/, '$1') + (digits ? '.' + digits : '');
+    return (normalized === '-0' ? '0' : normalized) === String(p.answer);
+  }
+  if (id.startsWith('m-1-') && p.tol == null)
+    return /^-?\d+(?:[.,]0+)?$/.test(v) && Number(v.replace(',', '.')) === p.answer;
+  return numOk(v, p.answer, p.tol);
+}
 const signed = v => v.trim().replace(/^−/, '-').replace(/^\+(?=\d)/, '');
 
 function problemCard(L, it, level, onChange, onNext) {

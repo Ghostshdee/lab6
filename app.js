@@ -466,7 +466,7 @@ function signButton(L, input) {
 }
 // Аравтын бутархайн сүүлийн цифр тоонд хөрвүүлэхэд алдагдахаас сэргийлнэ.
 function answerMatches(id, v, p) {
-  if (id.startsWith('m-2-') && p.tol == null) {
+  if (/^m-[23]-/.test(id) && p.tol == null) {
     const [whole, fraction = ''] = v.replace(',', '.').split('.');
     const digits = fraction.replace(/0+$/, '');
     const normalized = whole.replace(/^(-?)0+(?=\d)/, '$1') + (digits ? '.' + digits : '');

@@ -432,7 +432,7 @@ function practiceSection(L) {
     tabs.replaceChildren(...LEVELS.map(k => {
       const n = Math.min(r.lv[k] || 0, NEED), done = n >= NEED;
       return el('button', { class: 'tab' + (k === level ? ' on' : '') + (done ? ' done' : ''), role: 'tab', type: 'button', 'aria-selected': String(k === level), onclick: () => { level = k; drawTabs(); next(); } },
-        el('span', { class: 'tab-st', 'aria-hidden': 'true' }, L.id.startsWith('m-1-') ? (done ? '★' : '☆') : '★'.repeat(LV_STARS[k])), ` ${LV_NAME[k]} `, el('span', { class: 'tab-n' }, done ? '✓' : `${n}/${NEED}`));
+        el('span', { class: 'tab-st', 'aria-hidden': 'true' }, L.id.startsWith('m-') ? (done ? '★' : '☆') : '★'.repeat(LV_STARS[k])), ` ${LV_NAME[k]} `, el('span', { class: 'tab-n' }, done ? '✓' : `${n}/${NEED}`));
     }));
   }
   function next(item) {
@@ -465,7 +465,7 @@ function signButton(L, input) {
 // Бүхэл тоон хариунд хэмжилтийн алдааны хүлцэл хэрэглэхгүй.
 const answerMatches = (id, v, p) => id.startsWith('m-1-') && p.tol == null
   ? /^-?\d+(?:[.,]0+)?$/.test(v) && Number(v.replace(',', '.')) === p.answer
-  : numOk(v, p.answer, p.tol);
+  : numOk(v, p.answer, id.startsWith('m-2-') ? (p.tol ?? 0) : p.tol);
 const signed = v => v.trim().replace(/^−/, '-').replace(/^\+(?=\d)/, '');
 
 function problemCard(L, it, level, onChange, onNext) {
@@ -489,7 +489,7 @@ function problemCard(L, it, level, onChange, onNext) {
   function showHint(n, asked) {
     hints = Math.min(n, p.hints.length);
     const lines = p.hints.slice(0, hints).map((t, i) => `💡 ${i + 1}: ${t}`).join('\n');
-    coach.replaceChildren(aav(asked ? 'think' : 'again', L.id.startsWith('m-1-') ? lines : `${asked ? 'Залуу минь, ' : 'Дахиад нэг оролдоод үз. '}${lines}`, 'coach-aav'));
+    coach.replaceChildren(aav(asked ? 'think' : 'again', L.id.startsWith('m-') ? lines : `${asked ? 'Залуу минь, ' : 'Дахиад нэг оролдоод үз. '}${lines}`, 'coach-aav'));
     if (hints >= p.hints.length) hintBtn.disabled = true;
   }
   function showSolution() {
@@ -529,7 +529,7 @@ function problemCard(L, it, level, onChange, onNext) {
       mark(L.id);
       if (tries >= 3) {
         fb.replaceChildren(el('span', { class: 'no' }, '✗ Энэ удаа бодолтыг хамт харъя.'));
-        coach.replaceChildren(aav('point', L.id.startsWith('m-1-') ? 'Бодолтыг алхам алхмаар уншаад дараагийн бодлогыг өөрөө бодоорой.' : 'Залуу минь, алдаа бол сурахын нэг хэсэг. Бодолтыг алхам алхмаар хар, дараагийнхыг өөрөө бодоорой.', 'coach-aav'));
+        coach.replaceChildren(aav('point', L.id.startsWith('m-') ? 'Бодолтыг алхам алхмаар уншаад дараагийн бодлогыг өөрөө бодоорой.' : 'Залуу минь, алдаа бол сурахын нэг хэсэг. Бодолтыг алхам алхмаар хар, дараагийнхыг өөрөө бодоорой.', 'coach-aav'));
         showSolution(); finish();
       } else {
         fb.replaceChildren(el('span', { class: 'no' }, tries === 1 ? '✗ Буруу байна.' : '✗ Дахиад нэг удаа!'));
@@ -539,7 +539,7 @@ function problemCard(L, it, level, onChange, onNext) {
     }
   }
   return el('div', { class: 'problem' },
-    el('p', { class: 'p-tag' }, L.id.startsWith('m-1-') ? `${LV_NAME[level]} · ${it.title}` : `${'★'.repeat(LV_STARS[level])} ${LV_NAME[level]}`),
+    el('p', { class: 'p-tag' }, L.id.startsWith('m-') ? `${LV_NAME[level]} · ${it.title}` : `${'★'.repeat(LV_STARS[level])} ${LV_NAME[level]}`),
     el('p', { class: 'q' }, rich(p.q)), answer, fb, coach, solBox, actions);
 }
 

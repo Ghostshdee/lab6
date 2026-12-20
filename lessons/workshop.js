@@ -9,7 +9,7 @@ export function workshop(rounds,build) {
     S.controls.enabled=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Тайзны дээд хэсэг цэсний ард ороход алхмын дугаар асуулттайгаа үлдэнэ.
-    const withQuestion=/^m-[23]-/.test(lessonId);
+    const withQuestion=/^m-[234]-/.test(lessonId);
     const top=h('div',{class:withQuestion?'math-step small':'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
     const ask=h('div',{class:'classify-q','aria-live':'polite','aria-atomic':'true'}), row=h('div',{class:'classify-row'});
     const feedback=h('div',{class:'math-feedback','aria-live':'polite'});
@@ -56,7 +56,7 @@ export function workshop(rounds,build) {
     function point(e) {
       if(locked||pointer!==e.pointerId) return;
       const rect=canvas.getBoundingClientRect();
-      game.touch(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),(e.clientY-rect.top)/rect.height);
+      game.touch(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),(e.clientY-rect.top)/rect.height,e.type);
     }
     canvas.addEventListener('pointerdown',e=>{
       if(locked||pointer!==null||e.button!==0) return;
@@ -116,7 +116,7 @@ export function dial(rounds,build) {
   return workshop(rounds,ctx=>{
     const {row,log,feedback,sfx,check,reduced}=ctx;
     const game=build(ctx);
-    let r,n,left,right,time;
+    let r,n,left,right,time,trial;
     function set(value,initial=false) {
       const v=Math.max(r.min,Math.min(r.max,value));
       if(!initial&&v===n) return;
@@ -143,9 +143,22 @@ export function dial(rounds,build) {
         right.setAttribute('aria-label','Дараах сонголт');
         row.replaceChildren(left,button('Шалгах',submit,'btn primary math-check'),right);
         set(r.start,true);
+        game.start?.(r);
       },
-      touch(x,y) { set(game.pick?game.pick(r,x,y):r.min+Math.round(x*(r.max-r.min))); },
+      touch(x,y,phase) {
+        // Тайзны дээд хэсгийг товшвол туршина. Доод хуваарийг чирвэл хариу сонгоно.
+        if(game.tryIt) {
+          if(phase==='pointerdown') trial=y>=0&&y<.6;
+          if(y>=0&&y<.6) {
+            if(trial&&phase==='pointerup') game.tryIt();
+            return;
+          }
+          trial=false;
+        }
+        set(game.pick?game.pick(r,x,y):r.min+Math.round(x*(r.max-r.min)));
+      },
       tick(dt) {
+        game.tick?.(dt);
         if(time>=1) return;
         time=Math.min(1,time+dt*3);
         game.animate?.(time);

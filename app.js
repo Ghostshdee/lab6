@@ -1,6 +1,7 @@
 // Аавын 3D лаб — 6-р ангийн физик, биологи, хими, математикийн хичээл.
 // Ахиц зөвхөн энэ төхөөрөмжид (localStorage); утас ↔ компьютер хооронд холбоосоор шилжинэ.
 import { SUBJECTS, CATALOG, findLesson } from './lessons/catalog.js';
+import { parts } from './lessons/fractions.js';
 import { sfx, scraper, setSfx, setMusic, setTrack, prefs } from './sound.js';
 
 const KEY = 'lab6-ahits-v1';
@@ -32,8 +33,8 @@ function rich(text) {
   const f = document.createDocumentFragment();
   String(text).split(/(\*\*[^*]+\*\*)/).forEach(part => {
     if (!part) return;
-    if (part.startsWith('**') && part.endsWith('**')) f.append(el('strong', null, part.slice(2, -2)));
-    else f.append(part);
+    if (part.startsWith('**') && part.endsWith('**')) f.append(el('strong', null, ...parts(part.slice(2, -2))));
+    else f.append(...parts(part));
   });
   return f;
 }
@@ -484,7 +485,7 @@ function problemCard(L, it, level, onChange, onNext) {
       el('button', { class: 'btn primary', type: 'button', onclick: () => check(input.value) }, 'Шалгах'));
   } else {
     answer = el('div', { class: 'choices' }, ...shuffle(p.choices.slice()).map(c =>
-      el('button', { class: 'choice', type: 'button', onclick: e => check(c, e.currentTarget) }, c)));
+      el('button', { class: 'choice', type: 'button', onclick: e => check(c, e.currentTarget) }, ...parts(c))));
   }
   function showHint(n, asked) {
     hints = Math.min(n, p.hints.length);
@@ -584,7 +585,7 @@ function quizSection(L) {
       ansEl = el('div', { class: 'ans-row' }, inp, signButton(L, inp), q.unit ? el('span', { class: 'unit' }, q.unit) : null,
         el('button', { class: 'btn primary', type: 'button', onclick: () => answer(inp.value) }, 'Хариулах'));
     } else {
-      ansEl = el('div', { class: 'choices' }, ...shuffle(q.choices.slice()).map(c => el('button', { class: 'choice', type: 'button', onclick: e => answer(c, e.currentTarget) }, c)));
+      ansEl = el('div', { class: 'choices' }, ...shuffle(q.choices.slice()).map(c => el('button', { class: 'choice', type: 'button', onclick: e => answer(c, e.currentTarget) }, ...parts(c))));
     }
     body.append(
       el('div', { class: 'quiz-dots', 'aria-label': `${L.quiz.length}-аас ${i + 1}-р асуулт` }, ...L.quiz.map((_, k) => el('span', { class: 'dot' + (k < i ? (wrong.includes(k) ? ' bad' : ' ok') : k === i ? ' on' : '') }))),
@@ -623,7 +624,7 @@ function mistakesSection(L) {
     sec.replaceChildren(el('h2', null, '📒 Алдааны дэвтэр'),
       items.length
         ? el('ul', { class: 'mist-list' }, ...items.map(x => el('li', { class: x.fixed ? 'fixed' : null },
-            el('span', { class: 'mist-t' }, x.fixed ? '✓ ' : '', x.item.title),
+            el('span', { class: 'mist-t' }, x.fixed ? '✓ ' : '', ...parts(x.item.title)),
             el('span', { class: 'mist-n' }, `${x.n} удаа`),
             x.item.quiz
               ? el('button', { class: 'btn ghost sm', type: 'button', onclick: () => scrollTo(document.getElementById('sec-quiz')) }, 'Тест')

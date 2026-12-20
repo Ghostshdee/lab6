@@ -15,6 +15,10 @@
 .theme-matematik .lesson-card.soon { opacity: 1; }
 .theme-matematik .l-head h1, .theme-matematik .side-l, .theme-matematik .lc-body, .theme-matematik .bubble { overflow-wrap: anywhere; }
 .theme-matematik .stage-wrap { width: 100%; }
+.fraction { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: .9em; line-height: 1.12; text-align: center; margin: .12em .08em; font-variant-numeric: tabular-nums; }
+.fraction > span:first-child { border-bottom: .09em solid currentColor; padding: 0 .14em .06em; }
+.fraction > span:nth-child(2) { font-size: 0; }
+.fraction > span:last-child { padding: .06em .14em 0; }
 .theme-matematik .lab-panel { grid-template-columns: minmax(0, 1fr); }
 .theme-matematik .classify-row .choice { font-size: 1.1rem; }
 .theme-matematik .stage canvas { cursor: pointer; }

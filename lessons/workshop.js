@@ -1,5 +1,6 @@
 // Тоглоом бүр өөрийн дүрс, алхмыг өгнө.
 import { THREE as T, makeStage, h, button, canvasTexture } from './kit.js';
+import { parts } from './fractions.js';
 
 export function workshop(rounds,build) {
   return function mount({stage,panel,overlay,sfx,completeLab}) {
@@ -24,7 +25,7 @@ export function workshop(rounds,build) {
     let index=0,locked=false,awarded=false,pointer=null,aspect;
     function check(ok,why) {
       if(locked) return;
-      feedback.textContent=(ok?'✓ ':'')+why;
+      feedback.replaceChildren(...parts((ok?'✓ ':'')+why));
       if(!ok) { sfx.bad(); return; }
       locked=true;
       sfx.ok();
@@ -42,7 +43,7 @@ export function workshop(rounds,build) {
       feedback.textContent='';
       const r=rounds[index];
       top.textContent=(index+1)+'/'+rounds.length+'  ·  '+r.label;
-      ask.textContent=r.ask;
+      ask.replaceChildren(...parts(r.ask));
       game.start(r);
     }
     const canvas=renderer.domElement;
@@ -119,7 +120,7 @@ export function dial(rounds,build) {
       feedback.textContent='';
       time=initial||reduced?1:0;
       if(!initial) sfx.pop();
-      log.textContent=game.draw(r,n);
+      log.replaceChildren(...parts(game.draw(r,n)));
       game.animate?.(time);
     }
     function submit() {

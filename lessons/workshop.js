@@ -42,7 +42,7 @@ export function workshop(rounds,build) {
       row.replaceChildren(next);
       next.focus();
     }
-    const game=build({box,scene,row,log,feedback,sfx,check,reduced});
+    const game=build({box,scene,row,log,feedback,sfx,check,reduced,ask,stage});
     function start() {
       locked=false;
       pointer=null;
@@ -180,7 +180,11 @@ export function algebra(rounds,actions,build,min=0) {
     function change(end) {
       target=end;
       if(reduced) t=end;
-      toggle.textContent=actions[1-end];
+      toggle.textContent=actions[end];
+      if(round.reducedAsk) {
+        ctx.ask.textContent=end?round.reducedAsk:round.ask;
+        ctx.stage.setAttribute('aria-label',end?round.reducedAlt:round.alt);
+      }
       render();
     }
     return {
@@ -191,6 +195,8 @@ export function algebra(rounds,actions,build,min=0) {
         t=0;
         toggle=button(actions[0],()=>{
           change(1-target);
+          // Цэсний ард орсон хэсгийг үзүүлнэ. Бүтэн харагдаж байвал гүйлгэхгүй.
+          log.closest?.('.stage-wrap')?.scrollIntoView({block:'nearest'});
           sfx.pop();
         },'btn ghost math-jump');
         row.append(toggle);

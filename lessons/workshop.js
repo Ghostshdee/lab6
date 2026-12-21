@@ -42,7 +42,7 @@ export function workshop(rounds,build) {
       row.replaceChildren(next);
       next.focus();
     }
-    const game=build({box,scene,row,log,feedback,sfx,check,reduced,ask,stage,overlay});
+    const game=build({box,scene,camera,row,log,feedback,sfx,check,reduced,ask,stage,overlay});
     function start() {
       locked=false;
       pointer=null;

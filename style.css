@@ -35,7 +35,7 @@
 .math-feedback { min-height: 1.5em; font-weight: 700; }
 .theme-matematik .math-check { padding-inline: 3px; }
 .math-next, .math-jump { grid-column: 1 / -1; }
-.spin-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.spin-result, .shelf-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* биологи: цагаан бичиг тод харагдахаар гүн ногоон; бичвэрийн өнгө (accent) 5,4:1 тодролтой */
 .theme-biologi { --mid: #22a36d; --a: var(--bio-a); --b: var(--bio-b); --accent: #157a42; --tint: #e8f6ec; }
 
@@ -70,12 +70,13 @@ p { margin: 0 0 .6em; }
 .logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(135deg, var(--fiz-a), var(--him-a)); }
 .top-actions { display: flex; gap: 6px; }
 .star-count { margin-right: auto; margin-left: 10px; padding: 4px 10px; border-radius: 999px; background: #fff5d6; color: #b47a00; font-weight: 900; font-size: .9rem; white-space: nowrap; }
-.helper { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.helper { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; pointer-events: none; }
 .helper > * { pointer-events: auto; }
 .helper-btn { position: relative; width: 60px; height: 60px; padding: 0; border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 8px 22px rgba(29, 34, 66, .22); cursor: pointer; overflow: visible; }
 .helper-btn img, .helper-btn .aav-emoji { width: 100%; height: 100%; border-radius: 17px; object-fit: cover; display: grid; place-items: center; font-size: 30px; }
 .helper-q { position: absolute; right: -6px; top: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--fiz-a); color: #fff; font-weight: 900; font-size: .8rem; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
-.helper-bubble { max-width: min(320px, calc(100vw - 40px)); background: #fff; border: 2px solid var(--line); border-radius: 18px 18px 6px 18px; padding: 10px 14px; box-shadow: var(--shadow); font-size: .95rem; }
+.helper-bubble { max-width: min(320px, calc(100vw - 40px)); max-height: calc(100vh - 104px - env(safe-area-inset-bottom)); overflow: auto; overflow-wrap: anywhere; background: #fff; border: 2px solid var(--line); border-radius: 18px 18px 6px 18px; padding: 10px 14px; box-shadow: var(--shadow); font-size: .95rem; }
+.helper-bubble .btn { display: flex; margin: 8px 0 0 auto; }
 .helper-bubble b { display: block; font-size: .78rem; color: #c2560f; }
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
 .btn.icon { min-width: 40px; padding: 8px; font-size: 1.05rem; }
@@ -363,7 +364,7 @@ p { margin: 0 0 .6em; }
 .app:is(.home-view, .theme-matematik) .brand,
 .app:is(.home-view, .theme-matematik) .top-actions .btn { min-width: 44px; min-height: 44px; }
 .app:is(.home-view, .theme-matematik) .star-count { color: #855300; }
-.app:is(.home-view, .theme-matematik) ~ .helper { top: 6px; right: 12px; bottom: auto; flex-direction: column-reverse; }
+.app:is(.home-view, .theme-matematik) ~ .helper { top: 6px; right: 12px; bottom: auto; flex-direction: column; }
 .app:is(.home-view, .theme-matematik) ~ .helper .helper-btn { width: 44px; height: 44px; border: 0; border-radius: 15px; box-shadow: 0 2px 6px #1d224229; }
 .app:is(.home-view, .theme-matematik) ~ .helper .helper-q { background: #91183f; top: -3px; right: -6px; width: 19px; height: 19px; }
 .app:is(.home-view, .theme-matematik) ~ .helper .helper-bubble { white-space: pre-line; border-radius: 18px 6px 18px 18px; max-height: calc(100vh - 78px); overflow: auto; }

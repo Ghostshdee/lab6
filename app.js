@@ -91,7 +91,7 @@ function topicImg(id, cls) {
 /* ── Онлайн Аав — зөвлөгөө ── */
 const GEN_TIPS = [
   'Алдаа бол сурахын нэг хэсэг. **Зөвлөгөө** товчийг дарахаас бүү ай!',
-  'Өдөр бүр 15 минут давтахад их ахиц гарна.',
+  'Өдөр бүр бага багаар давтаж хэвшээрэй.',
   'Тестэд 5-аас 4 зөв хариулбал од авна.',
   '3D лабораторид объект дээр дарвал тайлбар гарна.',
   'Утас, компьютер хоёрын ахицыг дээд талын **⇄** товчоор нэгтгэнэ.',
@@ -99,20 +99,33 @@ const GEN_TIPS = [
 ];
 let tipsNow = GEN_TIPS;
 function helper() {
-  const bub = el('div', { class: 'helper-bubble', hidden: true, role: 'status', 'aria-live': 'polite' });
+  const tip = el('div', { role: 'status', 'aria-live': 'polite' });
+  const close = el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Зөвлөгөөг хаах' }, 'Хаах');
+  const bub = el('div', { class: 'helper-bubble', id: 'helper-bubble', hidden: true }, tip, close);
   const img = el('img', { src: 'assets/aav/bodoj.webp', alt: '', width: 64, height: 64 });
   img.addEventListener('error', () => img.replaceWith(el('span', { class: 'aav-emoji' }, '👷')), { once: true });
-  const btn = el('button', { class: 'helper-btn icon', type: 'button', 'aria-label': 'Онлайн Ааваас зөвлөгөө авах' }, img, el('span', { class: 'helper-q', 'aria-hidden': 'true' }, '?'));
-  let i = -1, timer = 0, previous;
+  const btn = el('button', { class: 'helper-btn icon', type: 'button', 'aria-label': 'Онлайн Ааваас зөвлөгөө авах', 'aria-controls': bub.id, 'aria-expanded': 'false' }, img, el('span', { class: 'helper-q', 'aria-hidden': 'true' }, '?'));
+  let i = -1, previous;
+  function hide() {
+    bub.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+  }
   btn.addEventListener('click', () => {
     if (previous !== tipsNow) { previous = tipsNow; i = -1; }
     i = (i + 1) % tipsNow.length;
-    bub.replaceChildren(el('b', null, 'Онлайн Аав'), el('span', null, rich(tipsNow[i])));
-    bub.hidden = false; sfx.pop();
-    clearTimeout(timer); timer = setTimeout(() => { bub.hidden = true; }, 8000);
+    bub.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    tip.replaceChildren(el('b', null, 'Онлайн Аав'), el('span', null, rich(tipsNow[i])));
+    bub.scrollTop = 0;
+    sfx.pop();
   });
-  bub.addEventListener('click', () => { bub.hidden = true; });
-  document.body.append(el('div', { class: 'helper no-print' }, bub, btn));
+  close.addEventListener('click', () => { hide(); btn.focus(); });
+  const box = el('div', { class: 'helper no-print' }, btn, bub);
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !bub.hidden) { hide(); btn.focus(); }
+  });
+  document.body.append(box);
+  return hide;
 }
 
 /* ── ахиц ── */
@@ -237,7 +250,7 @@ function topbar() {
       el('a', { class: 'btn ghost sm', href: '#/ehtseg-eh', 'aria-label': 'Эцэг эхэд' }, '👪', el('span', { class: 'wide-only' }, ' Эцэг эхэд'))));
 }
 function setScreen(title) {
-  document.querySelector('.helper-bubble').hidden = true;
+  hideHelper();
   if (disposeLab) { try { disposeLab(); } catch (e) { /* аль хэдийн цэвэрлэгдсэн */ } disposeLab = null; }
   refreshers = [];
   document.title = title ? `${title} — Аавын 3D лаб` : 'Аавын 3D лаб — физик, биологи, хими, математик';
@@ -396,7 +409,11 @@ function mountLab(L) {
   try { disposeLab = L.lab.mount({ lessonId: L.id, stage, overlay, panel, completeLab, fmt, R, sfx, scraper }); }
   catch (e) {
     console.error(e);
-    stage.replaceChildren(el('p', { class: 'nogl' }, '3D дэлгэц энэ төхөөрөмж дээр ажиллахгүй байна. Бусад хэсгийг ашиглаж болно.'));
+    stage.removeAttribute('role');
+    stage.removeAttribute('aria-label');
+    overlay.replaceChildren();
+    panel.replaceChildren();
+    stage.replaceChildren(el('p', { class: 'nogl', role: 'status' }, '3D дэлгэц энэ төхөөрөмж дээр ажиллахгүй байна. Бусад хэсгийг ашиглаж болно.'));
   }
 }
 
@@ -731,7 +748,7 @@ function route() {
   if (m) { renderLesson(m[1]); return; }
   renderHome();
 }
-helper();
+const hideHelper = helper();
 window.addEventListener('hashchange', route);
 // Товч, карт дарахад жижиг «тик» (зөв/буруу шалгах товчинд өөрийн дуу бий).
 document.addEventListener('click', e => {

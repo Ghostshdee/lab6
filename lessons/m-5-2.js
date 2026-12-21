@@ -1,5 +1,6 @@
 import {num,task,problem} from './math3d.js';
 import {algebra,tile} from './workshop.js';
+import {h} from './kit.js';
 
 const rounds=[
   ['Хөх хавтан',['x','x','x'],'x'],
@@ -10,33 +11,36 @@ const rounds=[
   ['Зэргийг анзаараарай',['x²','x','−x','x²','x','x²'],'x²']
 ].map(([label,list,key])=>{
   const form=list.join(' + ').replaceAll('+ −','− ');
-  const answer=list.reduce((s,v)=>s+(v===key?1:v==='−'+key?-1:0),0);
-  const pos=list.filter(v=>v===key).length,neg=pos-answer;
+  const positive=list.filter(v=>v===key),negative=list.filter(v=>v==='−'+key);
+  const pos=positive.length,neg=negative.length,answer=pos-neg;
+  const upper=[...positive,...negative],lower=list.filter(v=>!upper.includes(v));
   const result=key+' · Коэффициент '+num(answer);
-  return {label,list,key,answer,result,prompt:'Коэффициент',
+  return {label,list,key,upper,lower,answer,result,prompt:'Коэффициент',
     alt:'Хавтангууд зүүнээсээ '+list.join(', ')+'. Ялгаж авах үсгэн хэсэг нь '+key+'.',
+    reducedAlt:'Дээд тавиурт '+upper.join(', ')+'. '+(lower.length?'Доод тавиурт '+lower.join(', ')+'.':'Доод тавиур хоосон.'),
     ask:form+' илэрхийллийг эмхэтгэвэл '+key+' хэсгийн коэффициент хэд болох вэ?',
     tip:'«'+key+'» хавтангийн тооноос «−'+key+'» хавтангийн тоог хасаарай. Бүгд хосолбол 0 үлдэнэ.',
     why:'«'+key+'» хавтан '+pos+', «−'+key+'» хавтан '+neg+' байна. '+pos+' − '+neg+' = '+num(answer)+'. '+(answer===0?'Бүдгэрсэн хосын нийлбэр тэг боллоо.':'Ижил үсэг, зэрэгтэй хавтангуудыг л тооллоо.')};
 });
 
-const mount=algebra(rounds,['Хавтанг ялгах','Буцааж өрөх'],({box})=>{
+const mount=algebra(rounds,['Хавтанг ялгах','Буцааж өрөх'],({box,overlay})=>{
+  const description=h('span',{class:'shelf-result'});
+  overlay.append(description);
   const tiles=Array.from({length:6},()=>tile(box,0,0,0,1.62,1.26));
   const shelf=box(0xffba41,0,1.53,0,10,.12,1);
   box(0x448291,0,-.4,0,11.6,.18,1);
-  return {show(r,t,n,solved){
-    const match=v=>v.replace('−','')===r.key;
-    const sorted=[r.key,'−'+r.key].flatMap(s=>r.list.filter(v=>v===s));
+  return {description,show(r,t,n,solved){
+    const sorted=r.upper;
     shelf.visible=t>0;
     shelf.scale.x=sorted.length*1.83;
     tiles.forEach(({body,paint},i)=>{
       const v=r.list[i];
       body.visible=!!v;
       if(!v) return;
-      const selected=match(v);
-      const same=selected?sorted:r.list.filter(s=>!match(s));
+      const selected=sorted.includes(v);
+      const same=selected?sorted:r.lower;
       const before=r.list.slice(0,i);
-      const rank=selected?sorted.indexOf(v)+before.filter(s=>s===v).length:before.filter(s=>!match(s)).length;
+      const rank=selected?sorted.indexOf(v)+before.filter(s=>s===v).length:before.filter(s=>r.lower.includes(s)).length;
       // Эсрэг хосыг бүдгэрүүлж, үлдсэн хавтанг тод харуулна.
       const count=r.list.filter(s=>s===r.key).length;
       const paired=selected&&(rank<count?rank<sorted.length-count:rank-count<count);

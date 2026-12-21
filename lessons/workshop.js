@@ -42,7 +42,7 @@ export function workshop(rounds,build) {
       row.replaceChildren(next);
       next.focus();
     }
-    const game=build({box,scene,row,log,feedback,sfx,check,reduced,ask,stage});
+    const game=build({box,scene,row,log,feedback,sfx,check,reduced,ask,stage,overlay});
     function start() {
       locked=false;
       pointer=null;
@@ -181,9 +181,11 @@ export function algebra(rounds,actions,build,min=0) {
       target=end;
       if(reduced) t=end;
       toggle.textContent=actions[end];
-      if(round.reducedAsk) {
-        ctx.ask.textContent=end?round.reducedAsk:round.ask;
-        ctx.stage.setAttribute('aria-label',end?round.reducedAlt:round.alt);
+      if(round.reducedAsk) ctx.ask.textContent=end?round.reducedAsk:round.ask;
+      if(round.reducedAlt) {
+        const alt=end?round.reducedAlt:round.alt;
+        ctx.stage.setAttribute('aria-label',alt);
+        if(game.description) game.description.textContent=alt;
       }
       render();
     }

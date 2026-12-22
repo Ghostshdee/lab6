@@ -68,7 +68,7 @@ export function sculpt(f, lo, hi, step, paint) {
   g.setIndex(idx);
   return g;
 }
-// Нэг загварыг олон удаа дуудахад (жишээ нь бөжгүүд) дахин тооцохгүй
+// Нэг загварыг олон удаа дуудахад (жишээ нь олон бүжин) дахин тооцохгүй
 const memo = new Map();
 export const once = (key, make) => { if (!memo.has(key)) { const v = make(); if (v.isBufferGeometry) v.userData.keep = true; memo.set(key, v); } return memo.get(key); };
 // Биет солиход зөвхөн түр хэлбэрийг чөлөөлнө (санасан загвар видео санах ойд үлдэнэ); хичээлээс гарахад release() бүгдийг чөлөөлнө.

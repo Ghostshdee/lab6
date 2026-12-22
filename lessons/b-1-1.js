@@ -1,8 +1,9 @@
 // Биологи · Бүлэг 1 · Амьд биеийн үндсэн шинж (сурах бичиг, х. 49).
 // 3D лаборатори «Амьд уу, амьгүй юу?»: 8 биетийг 7 шинжээр шалгаж (✓ тийм, ◐ адилхан мэт ч биш, ✗ үгүй), амьд / амьгүй гэж ангилна.
 // Гал, робот, давсны талст зарим шинжтэй адилхан харагдах ч эсгүй, бүх шинжийг агуулдаггүй; үр амьгүй мэт ч амьд.
-import { THREE, makeStage, h, pedestal as podium } from './kit.js';
-import { rabbit, sunflower, fish, seed, stone, candle, robot, crystal } from './bio3d.js';
+import { THREE, makeStage, h, pedestal as podium, canvasTexture } from './kit.js';
+import { rabbit, sunflower, fish, seed, stone, candle, robot, crystal, carrot, lawn, pointer, halo } from './bio3d.js';
+import { free, release } from './sculpt.js';
 
 const SIGNS = [
   { k: 'eat', icon: '🍽', name: 'Хооллох' }, { k: 'breathe', icon: '💨', name: 'Амьсгалах' }, { k: 'excrete', icon: '💧', name: 'Ялгаруулах' },
@@ -10,8 +11,8 @@ const SIGNS = [
 ];
 const MARK = ['✗', '✓', '◐'];
 const OBJ = {
-  rabbit: { name: 'Туулай', alive: true, build: rabbit, dot: '#ece7df', res: {
-    eat: [1, 'Өвс, лууван иднэ.'], breathe: [1, 'Уушгиараа агаар амьсгална.'], excrete: [1, 'Биеийн хаягдлаа гадагшлуулна.'],
+  rabbit: { name: 'Туулай', alive: true, build: rabbit, dot: '#c39c6c', res: {
+    eat: [1, 'Өвс, лууван иднэ. Хоол нь энерги болно.'], breathe: [1, 'Уушгиараа агаар амьсгална.'], excrete: [1, 'Хэрэггүй бодисоо шээсээр, хоолны үлдэгдлээ хорголоор гадагшлуулна.'],
     grow: [1, 'Жижиг бөжгөөс том туулай болж өснө.'], repro: [1, 'Бөжгөө төрүүлж үржинэ.'], move: [1, 'Харайж, гүйнэ.'], sense: [1, 'Хүрэхэд цочиж үсэрнэ.'] } },
   sun: { name: 'Наранцэцэг', alive: true, build: sunflower, dot: '#ffc83d', res: {
     eat: [1, 'Нарны гэрэл, ус, агаараар хоолоо өөрөө бүтээнэ.'], breathe: [1, 'Навчаараа агаар солилцож амьсгална.'], excrete: [1, 'Хүчилтөрөгч, усны уур ялгаруулна.'],
@@ -35,6 +36,7 @@ const OBJ = {
     repro: [0, 'Үрждэггүй.'], move: [0, 'Хөдөлдөггүй.'], sense: [0, 'Мэдрэхгүй.'] } },
 };
 const ORDER = Object.keys(OBJ);
+const puffMap = () => canvasTexture(64, 64, (c, w) => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.8)'); q.addColorStop(0.5, 'rgba(255,255,255,.3)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, w, w); });
 const GLOW = [0xff6b6b, 0x4ee38a, 0xffc83d];        // ✗, ✓, ◐ — сканнерын гэрэл
 
 function mount({ stage, overlay, panel, completeLab, sfx }) {
@@ -45,20 +47,22 @@ function mount({ stage, overlay, panel, completeLab, sfx }) {
 
   const floor = podium(2.2);
   floor.position.y = -0.03; scene.add(floor);
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.08, 40), new THREE.MeshStandardMaterial({ color: 0x2a6f5a, roughness: 0.5 }));
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.64, 0.08, 72), new THREE.MeshStandardMaterial({ color: 0x2a6f5a, roughness: 0.5 }));
   pedestal.position.y = 0.04; scene.add(pedestal);
   const arcMat = new THREE.MeshStandardMaterial({ color: 0x9fe8c8, emissive: 0x1a5c44, emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.4 });
   const arc = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.022, 12, 72, Math.PI), arcMat); arc.position.y = 0.08; scene.add(arc);
   const turn = new THREE.Group(); turn.position.y = 0.08; scene.add(turn);
+  const grass = lawn(0.585, 3200, 0.5); grass.visible = false; turn.add(grass);   // туулайн зүлэг
 
   // ── төлөв ──
   let key = null, obj = null, busy = false, spin = 0;
   const res = {}, sorted = {};
   ORDER.forEach(k => { res[k] = {}; });
   let anims = [], fx = [];
+  const dotGeo = new THREE.SphereGeometry(1, 14, 10);
   const tween = (sec, step, end) => anims.push({ t: 0, d: reduced ? Math.min(sec, 0.25) : sec, step, end });
-  const temp = m => { scene.add(m); fx.push(m); return m; };
-  const clearFx = () => { for (const m of fx) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } fx = []; };
+  const temp = m => { turn.add(m); fx.push(m); return m; };
+  const clearFx = () => { for (const m of fx) { m.removeFromParent(); if (m.geometry !== dotGeo) free(m); m.traverse(o => { if (o.isSprite && o.material !== halo) { o.material.map.dispose(); o.material.dispose(); } }); } fx = []; };
 
   // ── самбар ──
   const chip = h('div', { class: 'stage-chip' });
@@ -122,88 +126,287 @@ function mount({ stage, overlay, panel, completeLab, sfx }) {
 
   function select(k) {
     clearFx();
-    if (obj) { turn.remove(obj); obj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    key = k; obj = OBJ[k].build(); turn.add(obj);
+    if (obj) { turn.remove(obj); free(obj); }
+    anims = []; key = k; obj = OBJ[k].build(); turn.add(obj); grass.visible = k === 'rabbit'; pedestal.material.color.set(grass.visible ? 0x2f5f2a : 0x2a6f5a);
     arcMat.emissive.set(0x1a5c44);
     sfx.pop();
     say(`${OBJ[k].name} тавцан дээр ирлээ. Доорх 7 шинжийг нэг нэгээр нь шалгаарай.`);
     drawObjs(); drawSigns(); drawAsk(); drawTable(); refreshBig();
   }
 
-  // ── шинж бүрийн хөдөлгөөн ──
-  const ball = (r, color, op = 1) => new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshStandardMaterial({ color, transparent: op < 1, opacity: op, roughness: 0.4 }));
+  // ── шинж бүрийн үзэгдэл ──
+  // Нэг үзэгдэл = дараалсан алхмууд [секунд, k => …, эхлэхэд]; юм бүр turn дотор — тавцантай хамт эргэнэ.
+  const ease = k => k * k * (3 - 2 * k), back = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, clamp = v => Math.min(1, Math.max(0, v));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const dotMats = {};
+  const dotMat = c => (dotMats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.25, emissive: c, emissiveIntensity: 0.28 }));
+  const dot = (c, r) => { const m = new THREE.Mesh(dotGeo, dotMat(c)); m.scale.setScalar(r); return m; };
+  // Жижиг бичигтэй шошго
+  function note(text, x, y, z, color = '#ffffff') {
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), F = '700 44px "Segoe UI", system-ui, sans-serif'; g.font = F;
+    const w = Math.ceil(g.measureText(text).width) + 48; cv.width = w; cv.height = 76; g.font = F;
+    g.fillStyle = 'rgba(8,18,28,.82)'; g.beginPath(); g.roundRect(2, 2, w - 4, 72, 36); g.fill(); g.strokeStyle = color; g.lineWidth = 3; g.stroke();
+    g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 24, 40);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })), sx = (w / 76) * 0.092; s.renderOrder = 12;
+    s.scale.set(0.001, 0.001, 1); s.position.set(x, y, z); temp(s);
+    tween(0.25, k => { const q = 0.001 + back(k); s.scale.set(sx * q, 0.092 * q, 1); }); return s;
+  }
+  // Бөөмсийн урсгал: from(i) → to(i); дундаа lift өндөрт нумарна
+  function flow(n, color, r, from, to, { lift = 0.05, spread = 0.55 } = {}) {
+    let L = null;
+    return k => {
+      if (!L) L = Array.from({ length: n }, (_, i) => { const m = temp(dot(color, r)); m.userData.a = from(i); m.userData.b = to(i); return m; });
+      L.forEach((m, i) => { const t = clamp((k - spread * (i / n)) / (1 - spread)), e = ease(t); m.position.lerpVectors(m.userData.a, m.userData.b, e); m.position.y += lift * Math.sin(e * Math.PI); m.scale.setScalar(r * Math.sin(Math.PI * Math.min(0.999, t)) ** 0.5 + 0.0001); });
+    };
+  }
+  const both = (...fs) => k => fs.forEach(f => f(k));
+  const jit = s => (Math.random() - 0.5) * s;
+  // Биеийн дотуур явж буй хоол: үснээс цаагуур гэрэлтэж харагдана
+  function inside(pts, c1, c2, parent) {
+    const cv = new THREE.CatmullRomCurve3(pts.map(p => V(...p))), a = new THREE.Color(c1), b = new THREE.Color(c2); let L = null;
+    return k => {
+      if (!L) L = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: c1, transparent: true, opacity: 0.9, depthTest: false })); m.userData.noShadow = true; m.renderOrder = 9; parent.add(m); fx.push(m); return m; });
+      L.forEach((m, i) => { const t = clamp(k * 1.25 - i * 0.07); cv.getPoint(Math.min(1, t), m.position); m.material.color.copy(a).lerp(b, t); m.material.opacity = 0.9 * Math.sin(Math.PI * Math.min(0.98, t + 0.02)) ** 0.4; m.scale.setScalar(0.022 - i * 0.0035); });
+    };
+  }
+  // Унаж, нэг үсрээд тогтох (t — унаж эхэлснээс хойших секунд)
+  function drop(m, p0, v, floorY, t) {
+    let y = p0.y + v.y * t - 2.4 * t * t, x = t;
+    if (y < floorY) { const t1 = (v.y + Math.sqrt(v.y * v.y + 9.6 * (p0.y - floorY))) / 4.8, t2 = t - t1, u = 0.32 * Math.abs(v.y - 4.8 * t1); y = floorY + Math.max(0, u * t2 - 2.4 * t2 * t2); x = t1 + Math.min(t2, 0.5) * 0.45; } else { m.rotation.x += 0.12; m.rotation.z += 0.07; }
+    m.position.set(p0.x + v.x * x, y, p0.z + v.z * x);
+  }
+  const yawTo = to => { let a = 0; return [k => { turn.rotation.y = a + (to - a) * ease(k); }, () => { a = turn.rotation.y; }]; };
+  const CAM = 0.36;      // камерын өнцөг: CAM бол биет яг камер руу харна
+
+  // Байрлалыг анхны төлөвт нь буцаана (хөдөлгөөн тасарсан ч эвдрэхгүй)
+  function pose() {
+    if (!obj) return;
+    const u = obj.userData;
+    obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1);
+    if (key === 'rabbit') { u.head.rotation.set(0, 0, 0); u.jaw.rotation.set(0, 0, 0); u.tail.rotation.set(0, 0, 0); u.body.scale.setScalar(1); u.busy = false; u.ears.forEach(e => e.rotation.copy(e.userData.rest)); }
+    if (key === 'fish') { u.fish.position.copy(u.home.p); u.fish.rotation.set(0, u.home.y, 0); u.fish.scale.setScalar(u.home.s); u.tailWave = 1; }
+    if (key === 'sun') { u.head.visible = true; u.bud.visible = false; u.plant.scale.setScalar(1); leafGlow(0); }
+    if (key === 'candle') { u.wax.scale.y = 1; u.flame.position.set(0.004, 0.395, 0); u.flame.rotation.set(0, 0, 0); u.flame.scale.set(1, 1, 1); }
+    if (key === 'seed') u.bean.material.emissive.setHex(0);
+    if (key === 'robot') u.key.rotation.z = 0;
+  }
+
+  const scan = () => {       // шинж байхгүй биет: сканнерын цагираг дээш доош гүйнэ — юу ч болохгүй
+    const m = temp(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.007, 8, 64), new THREE.MeshBasicMaterial({ color: 0x7fb2ff, transparent: true, opacity: 0.9 }))); m.rotation.x = Math.PI / 2; m.userData.noShadow = true;
+    return [[1.0, k => { m.position.y = 0.04 + 0.62 * Math.sin(k * Math.PI); m.material.opacity = 0.9 * Math.sin(Math.min(0.999, k) * Math.PI) ** 0.3; }], [0.1, () => { m.visible = false; }]];
+  };
+  const hand = () => { const m = temp(pointer()); m.position.set(1.2, 0.42, 0.18); return m; };
+
+  // ── туулай ──
+  const RABBIT = {
+    eat() {
+      const u = obj.userData, c = temp(carrot()), crumbs = [], M = V(0, 0.462, 0.3), top = c.userData.top, [yf, yi] = yawTo(CAM - 1.12);
+      c.position.set(0, 0.52, 1.15); c.rotation.x = 0.1; c.scale.setScalar(1.15);
+      return [
+        [0.65, k => { yf(k); c.position.lerpVectors(V(0, 0.52, 1.15), M, ease(k)); u.head.rotation.x = 0.06 * k; }, () => { yi(); u.busy = true; }],
+        [1.5, k => {                                                                                          // дөрвөн хазалт: лууван амандаа орж богиносно
+          const b = k * 4, i = Math.min(3, Math.floor(b)), q = b - i;
+          c.position.z = 0.3 - 0.052 * (i + ease(clamp(q * 2.2)));
+          u.jaw.rotation.x = 0.42 * Math.abs(Math.sin(b * Math.PI * 1.5)); u.head.rotation.x = 0.06 + 0.07 * Math.sin(q * Math.PI);
+          while (crumbs.length < (i + 1) * 3) { const m = temp(dot(crumbs.length % 3 ? 0xff8a2a : 0xffb45e, 0.008)); m.userData.t0 = k * 1.5; m.userData.v = V(jit(0.35), 0.25, 0.12 + Math.random() * 0.25); crumbs.push(m); if (crumbs.length % 3 === 0) sfx.tick(); }
+          for (const m of crumbs) drop(m, V(0, 0.44, 0.32), m.userData.v, 0.02, k * 1.5 - m.userData.t0);
+        }],
+        [0.35, k => { u.jaw.rotation.x = 0.2 * Math.abs(Math.sin(k * 9)); c.position.y = 0.462 - 0.42 * k * k; c.rotation.x = 0.1 + 1.1 * k; }, () => { c.userData.body.visible = false; }],
+        [1.0, both(inside([[0, 0.46, 0.27], [0, 0.44, 0.12], [0, 0.34, 0.09], [0, 0.24, 0.0], [0, 0.21, -0.08]], 0xffa53a, 0xffe08a, obj), k => { u.jaw.rotation.x = 0.16 * Math.abs(Math.sin(k * 14)) * (1 - k); }), () => { note('хоол → ходоод', 0.02, 0.5, -0.36, '#ffd27a'); }],
+        [0.45, k => { obj.scale.setScalar(1 + 0.035 * Math.sin(k * Math.PI)); }],
+      ];
+    },
+    breathe() {
+      const u = obj.userData, n = V(0, 0.5, 0.36), [yf, yi] = yawTo(CAM - 0.95), swell = k => { const q = 1 + 0.075 * k; u.body.scale.set(q, 1 + (q - 1) * 0.6, q); };
+      return [
+        [0.35, yf, () => { yi(); u.busy = true; }],
+        [1.0, both(flow(12, 0x7fd4ff, 0.014, () => V(jit(0.35), 0.52 + jit(0.3), 0.95), () => n.clone()), k => swell(ease(k))), () => { note('хүчилтөрөгч', 0.05, 0.74, 0.66, '#8fdcff'); }],
+        [1.0, both(flow(12, 0xb9c0c9, 0.013, () => n.clone(), () => V(jit(0.4), 0.34 + jit(0.25), 0.95)), k => swell(1 - ease(k))), () => { note('нүүрсхүчлийн хий', 0.05, 0.24, 0.72, '#d3dae2'); }],
+      ];
+    },
+    excrete() {
+      const u = obj.userData, [yf, yi] = yawTo(CAM + 2.2), pel = [], drops = [], T = 1.5, poo = new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.9 }); let pud = null;
+      return [
+        [0.6, yf, () => { yi(); u.busy = true; }],
+        [0.95, inside([[0, 0.24, 0.02], [0.05, 0.2, -0.06], [-0.05, 0.17, -0.12], [0.05, 0.15, -0.18], [0, 0.16, -0.25], [0, 0.15, -0.33]], 0xffd070, 0x9a5a24, obj), () => { note('хоолны үлдэгдэл', 0.1, 0.52, -0.2, '#ffd27a'); }],
+        [T, k => {                                                                                            // сүүлээ өргөж хорголно: бөөрөнхий хорголууд унаж өнхөрнө
+          u.tail.rotation.x = 0.75 * Math.sin(Math.min(1, k * 4) * Math.PI / 2) * (k > 0.85 ? (1 - k) / 0.15 : 1); obj.rotation.x = -0.05 * Math.sin(k * Math.PI);
+          while (pel.length < Math.min(8, Math.floor(k * 11))) { const m = temp(new THREE.Mesh(dotGeo, poo)); m.scale.set(0.02, 0.018, 0.021); m.userData.t0 = k * T; m.userData.v = V(jit(0.5), 0.1, -0.12 - Math.random() * 0.22); pel.push(m); sfx.tick(); }
+          for (const m of pel) drop(m, V(0, 0.145, -0.355), m.userData.v, 0.02, k * T - m.userData.t0);
+        }, () => { note('хорголоо', -0.02, 0.36, -0.62, '#e6b98a'); }],
+        [0.85, k => {                                                                                         // шээс: шар дуслууд, жижиг шалбааг
+          while (drops.length < 9 && k * 12 > drops.length) { const m = temp(dot(0xf6d34a, 0.0095)); m.userData.t0 = k; drops.push(m); }
+          for (const m of drops) { const t = (k - m.userData.t0) * 2.6; m.position.set(0.055, Math.max(0.012, 0.11 - t * 0.12 - t * t * 0.1), -0.27 - 0.05 * t); m.scale.set(0.008, m.position.y > 0.02 ? 0.015 : 0.004, 0.008); }
+          pud.scale.set(0.001 + 0.1 * ease(k), 1, 0.001 + 0.07 * ease(k));
+        }, () => { pud = temp(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.006, 40), new THREE.MeshStandardMaterial({ color: 0xf2cf4e, roughness: 0.05, transparent: true, opacity: 0.8 }))); pud.position.set(0.06, 0.022, -0.36); note('шээс', 0.36, 0.2, -0.42, '#ffe37a'); }],
+      ];
+    },
+    grow() {
+      const [yf, yi] = yawTo(CAM - 0.7); let a, b;
+      return [[0.4, yf, () => { yi(); obj.scale.setScalar(0.32); a = note('бөжиг', 0, 0.52, 0, '#ffe3b8'); }], [0.35, () => {}],
+        [1.3, k => { obj.scale.setScalar(0.32 + 0.68 * back(k)); a.position.y = 0.52 + 0.55 * k; if (k > 0.5 && !b) { a.visible = false; b = note('том туулай', 0, 1.04, 0.05, '#ffe3b8'); } }], [0.3, () => {}]];
+    },
+    repro() {
+      const [yf, yi] = yawTo(CAM - 0.45), kids = [[0.4, 0.2, -0.5], [-0.34, 0.33, 0.6], [0.1, 0.44, 0.15]].map(([x, z, r]) => { const b = temp(rabbit()); b.position.set(x, 0, z); b.rotation.y = r; b.scale.setScalar(0.001); return b; });
+      return [[0.4, yf, yi], [1.6, k => kids.forEach((b, i) => { const t = clamp(k * 2.1 - i * 0.35); b.scale.setScalar(0.001 + 0.36 * back(t)); b.position.y = 0.11 * Math.abs(Math.sin(t * Math.PI * 2)) * (1 - t * 0.4); b.userData.live(performance.now() / 1000 + i * 3); }), () => { sfx.pop(); note('бөжгүүд', 0.5, 0.5, 0.3, '#ffe3b8'); }], [0.4, () => {}]];
+    },
+    move() {
+      const [yf, yi] = yawTo(CAM - 1.2), Rr = 0.17; let q0 = -1;
+      return [[0.3, yf, yi], [2.0, k => {                                                                      // тойрог замаар дөрвөн харайлт
+        const h = k * 4, i = Math.min(3, Math.floor(h)), q = clamp((h - i) * 1.15), a = ((i + ease(q)) / 4) * Math.PI * 2, up = Math.sin(q * Math.PI);
+        obj.position.set(Rr * (1 - Math.cos(a)), 0.15 * up, Rr * Math.sin(a)); obj.rotation.set(up > 0.02 ? -0.34 * Math.cos(q * Math.PI) : 0, a, 0, 'YXZ'); obj.scale.set(1 - 0.05 * up, 1 - 0.04 * up, 1 + 0.12 * up);
+        if (i !== q0) { q0 = i; sfx.tick(); }
+      }], [0.15, () => { pose(); }]];
+    },
+    sense() {
+      const u = obj.userData, f = hand(), [yf, yi] = yawTo(CAM - 0.55);
+      return [[0.6, k => { yf(k); f.position.lerpVectors(V(1.2, 0.36, -0.02), V(0.2, 0.32, -0.06), ease(k)); }, () => { yi(); u.busy = true; }],
+        [0.14, () => {}, () => { sfx.click(); }],
+        [0.55, k => { const e = ease(k); obj.position.set(-0.2 * e, 0.17 * Math.sin(k * Math.PI), 0.06 * e); obj.rotation.y = 0.75 * e; u.ears.forEach(r => { r.rotation.x = r.userData.rest.x + 0.42 * Math.min(1, k * 4); r.rotation.z = r.userData.rest.z * 0.4; }); f.position.x = 0.2 + 0.12 * k; }, () => { note('цочлоо!', -0.5, 0.78, 0.1, '#ffb0a8'); }],
+        [0.7, k => { f.position.x = 0.32 + 0.95 * ease(k); u.head.rotation.y = 0.5 * Math.sin(k * Math.PI); }],
+        [0.4, k => { const e = 1 - ease(k); obj.position.set(-0.2 * e, 0, 0.06 * e); obj.rotation.y = 0.75 * e; }]];
+    },
+  };
+
+  // ── загас ── at(): загасны биеийн цэгийг тавцангийн хэмжээс рүү шилжүүлнэ
+  const at = (x, y, z) => { const p = obj.userData.fish; p.updateWorldMatrix(true, false); turn.updateWorldMatrix(true, false); return turn.worldToLocal(p.localToWorld(V(x, y, z))); };
+  const FISH = {
+    eat() {
+      const u = obj.userData, H = u.home.p, fl = Array.from({ length: 9 }, (_, i) => { const m = temp(new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.0035, 7), new THREE.MeshStandardMaterial({ color: [0xe2542a, 0x5aa84a, 0xe8b63a][i % 3], roughness: 0.8 }))); m.position.set(0.06 + jit(0.14), 0.85 + i * 0.03, 0.06 + jit(0.12)); m.userData.y = m.position.y; return m; });
+      let eaten = 0;
+      return [
+        [0.7, k => { for (const m of fl) { m.position.y = Math.max(0.434, m.userData.y - 0.75 * k * k); m.rotation.x = m.position.y > 0.435 ? k * 6 : 0; } u.fish.rotation.z = 0.25 * k; }, () => { note('тэжээл', 0.34, 0.7, 0.1, '#ffd27a'); u.tailWave = 1.6; }],
+        [1.7, k => {
+          const b = k * 3, i = Math.min(2, Math.floor(b)), q = b - i, up = Math.sin(q * Math.PI);
+          u.fish.position.set(H.x + 0.02 + 0.03 * Math.sin(b * 2), H.y + 0.035 + 0.045 * up, H.z + 0.02); u.fish.rotation.set(0, u.home.y + 0.5 * Math.sin(b * 1.6), 0.32 + 0.4 * up);
+          if (q > 0.45 && eaten <= i) { eaten = i + 1; const p = at(0.14, 0, 0); fl.filter(m => m.visible).sort((a, c) => a.position.distanceTo(p) - c.position.distanceTo(p)).slice(0, 3).forEach(m => { m.visible = false; }); sfx.tick(); }
+        }],
+        [0.5, k => { const e = ease(k), p = u.fish; p.position.lerp(H, e); p.rotation.y += (u.home.y - p.rotation.y) * e; p.rotation.z *= 1 - e; }, () => { u.tailWave = 1; }],
+      ];
+    },
+    breathe() {
+      const u = obj.userData, m = at(0.155, -0.01, 0), g1 = at(0.03, -0.01, 0.06);
+      return [[1.05, flow(10, 0x7fd4ff, 0.009, () => V(m.x + 0.09 + jit(0.03), m.y + jit(0.1), m.z + 0.05 + jit(0.06)), () => m.clone(), { lift: 0 }), () => { note('усан дахь хүчилтөрөгч', 0.3, 0.1, 0.42, '#8fdcff'); }],
+        [1.05, both(flow(10, 0xc4ccd4, 0.008, () => g1.clone(), () => V(g1.x - 0.08 + jit(0.05), g1.y + 0.09 + jit(0.04), g1.z + 0.05), { lift: 0 }), k => { u.fish.scale.setScalar(u.home.s * (1 + 0.025 * Math.sin(k * Math.PI * 3))); }), () => { note('заламгайгаар гарна', -0.12, 0.7, 0.3, '#d3dae2'); }], [0.2, () => {}]];
+    },
+    excrete() {
+      const u = obj.userData, p = at(-0.055, -0.075, 0.004), L = [], wm = new THREE.MeshStandardMaterial({ color: 0x6d4a28, roughness: 0.9 });
+      return [[0.7, k => { while (L.length < 8 && k * 9 > L.length) { const m = temp(new THREE.Mesh(dotGeo, wm)); m.userData.t0 = k; m.scale.set(0.0065, 0.009, 0.0065); L.push(m); } for (const m of L) m.position.set(p.x, p.y - 0.07 * (k - m.userData.t0), p.z); }, () => { note('хаягдал', -0.36, 0.2, 0.3, '#e6b98a'); }],
+        [1.2, k => { L.forEach((m, i) => { m.position.set(p.x + 0.014 * Math.sin(k * 6 + i * 0.6) * k, Math.max(0.098, p.y - 0.07 * (1 - m.userData.t0) - 0.17 * k), p.z + 0.01 * Math.cos(k * 5 + i) * k); }); u.fish.position.x = u.home.p.x + 0.05 * Math.sin(k * Math.PI); }], [0.25, () => {}]];
+    },
+    grow() { const u = obj.userData, f = u.fish; return [[0.35, () => {}, () => { f.scale.setScalar(0.35); note('жижиг загас', 0.1, 0.72, 0.1, '#ffe3b8'); }], [1.3, k => { f.scale.setScalar(0.35 + (u.home.s - 0.35) * back(k)); }], [0.2, () => {}]]; },
+    repro() {
+      const u = obj.userData, s = at(-0.05, -0.07, 0), em = new THREE.MeshStandardMaterial({ color: 0xffb35a, roughness: 0.1, transparent: true, opacity: 0.85, emissive: 0xff7a1a, emissiveIntensity: 0.2 });
+      const eggs = Array.from({ length: 16 }, (_, i) => { const m = temp(new THREE.Mesh(dotGeo, em)), q = Math.sqrt(i / 16); m.scale.setScalar(0.0001); m.userData.to = V(0.03 + 0.075 * Math.cos(i * 2.4) * q, 0.105 + 0.006 * (i % 3), 0.12 + 0.05 * Math.sin(i * 2.4) * q); return m; });
+      const fry = [0, 1, 2].map(() => { const b = temp(fish(false)); b.scale.setScalar(0.0001); return b; });
+      return [[1.1, k => eggs.forEach((m, i) => { const t = clamp(k * 1.8 - i * 0.05); m.position.lerpVectors(s, m.userData.to, ease(t)); m.scale.setScalar(0.0001 + 0.0115 * Math.min(1, t * 3)); }), () => { note('түрс', 0.34, 0.14, 0.34, '#ffc98a'); u.tailWave = 1.5; }],
+        [1.4, k => fry.forEach((b, i) => { const t = clamp(k * 1.6 - i * 0.2), a = k * 3 + i * 2.1; b.scale.setScalar(0.0001 + 0.19 * back(t)); b.position.set(0.03 + 0.1 * t * Math.cos(a), 0.1 + 0.08 * t + 0.02 * i, 0.12 + 0.06 * t * Math.sin(a)); b.rotation.y = -a + Math.PI; b.userData.live(k * 5 + i); if (t > 0.2) eggs.slice(i * 6, i * 6 + 6).forEach(e => { e.visible = false; }); }), () => { note('жараахай', -0.32, 0.5, 0.3, '#ffe3b8'); }], [0.4, () => {}]];
+    },
+    move() { const u = obj.userData, H = u.home.p; return [[2.0, k => { const a = k * Math.PI * 2; u.fish.position.set(H.x - 0.05 + 0.05 * Math.cos(a), H.y + 0.03 * Math.sin(a * 2), H.z - 0.06 * Math.sin(a)); u.fish.rotation.y = u.home.y + a + 1.2 * Math.sin(a / 2); u.fish.rotation.z = 0.12 * Math.sin(a * 2); }, () => { u.tailWave = 2.1; }]]; },
+    sense() {
+      const u = obj.userData, H = u.home.p, f = hand(), dart = e => { u.fish.position.set(H.x - 0.07 * e, H.y - 0.03 * e, H.z - 0.05 * e); u.fish.rotation.y = u.home.y + Math.PI * 0.85 * e; };
+      return [[0.55, k => { f.position.lerpVectors(V(1.2, 0.33, 0.12), V(0.31, 0.31, 0.12), ease(k)); }], [0.3, k => { f.position.x = 0.275 + 0.035 * Math.abs(Math.cos(k * Math.PI * 2)); }, () => { sfx.click(); note('тог тог', 0.5, 0.56, 0.2, '#ffffff'); }],
+        [0.45, k => dart(ease(k)), () => { u.tailWave = 3; }], [0.5, k => { f.position.x = 0.31 + 0.95 * ease(k); }, () => { u.tailWave = 1.3; }], [0.5, k => dart(1 - ease(k))]];
+    },
+  };
+
+  // ── наранцэцэг ──
+  const leafAt = i => { const l = obj.userData.leaves[i % 4]; l.updateWorldMatrix(true, false); turn.updateWorldMatrix(true, false); return turn.worldToLocal(l.localToWorld(V(0, 0.07, 0.12))); };
+  const sunBall = (x, y, z) => { const g = temp(new THREE.Group()), b = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffd23f })), s = new THREE.Sprite(halo); b.scale.setScalar(0.085); b.userData.noShadow = true; s.scale.setScalar(0.55); g.add(s, b); g.position.set(x, y, z); return g; };
+  function leafGlow(k) { obj.userData.leaves.forEach(l => l.traverse(m => { if (m.material) m.material.emissive.setRGB(0.1 * k, 0.3 * k, 0.04 * k); })); }
+  const SUN = {
+    eat() {
+      const s = sunBall(0.62, 1.05, 0.1), S0 = s.position.clone();
+      return [[0.35, k => s.scale.setScalar(0.001 + back(k)), () => { note('нарны гэрэл', 0.6, 0.88, 0.15, '#ffe27a'); }],
+        [1.8, both(flow(20, 0xffdc4a, 0.011, () => S0.clone(), i => leafAt(i), { lift: 0 }), flow(12, 0x4aa8ff, 0.012, () => V(jit(0.12), 0.17, jit(0.12)), i => leafAt(i), { lift: 0.06 }), flow(12, 0xc4ccd4, 0.011, () => V(-0.75, 0.55 + jit(0.4), 0.2 + jit(0.2)), i => leafAt(i)), k => leafGlow(ease(k))), () => { note('ус', 0.26, 0.12, 0.28, '#7cc4ff'); note('нүүрсхүчлийн хий', -0.5, 0.8, 0.1, '#d3dae2'); }],
+        [0.8, k => leafGlow(1 - 0.4 * k), () => { note('навчинд хоол бүтнэ', 0.05, 0.34, 0.4, '#b8f08a'); }]];
+    },
+    breathe() { return [[1.05, flow(14, 0x7fd4ff, 0.012, () => V(0.7, 0.5 + jit(0.4), 0.2 + jit(0.3)), i => leafAt(i)), () => { note('хүчилтөрөгч', 0.52, 0.72, 0.2, '#8fdcff'); }], [1.05, flow(14, 0xb9c0c9, 0.011, i => leafAt(i), () => V(-0.7, 0.5 + jit(0.4), 0.2 + jit(0.3))), () => { note('нүүрсхүчлийн хий', -0.48, 0.74, 0.2, '#d3dae2'); }]]; },
+    excrete() { const up = (i, a, b) => { const p = leafAt(i); return V(p.x * a + jit(0.08), p.y + b, p.z * a); }; return [[1.9, both(flow(16, 0x7fd4ff, 0.012, i => leafAt(i), i => up(i, 1.9, 0.42), { lift: 0 }), flow(16, 0xf2f8ff, 0.009, i => leafAt(i + 1), i => up(i + 1, 1.4, 0.5), { lift: 0 })), () => { note('хүчилтөрөгч', 0.48, 0.74, 0.2, '#8fdcff'); note('усны уур', -0.44, 0.7, 0.2, '#ffffff'); }], [0.2, () => {}]]; },
+    grow() { const p = obj.userData.plant; return [[0.3, () => {}, () => { p.scale.set(0.25, 0.12, 0.25); }], [1.7, k => { const e = ease(k); p.scale.set(0.25 + 0.75 * e, 0.12 + 0.88 * e, 0.25 + 0.75 * e); }], [0.1, () => {}]]; },
+    repro() {
+      const L = Array.from({ length: 7 }, (_, i) => { const m = temp(new THREE.Mesh(dotGeo, new THREE.MeshStandardMaterial({ color: i % 2 ? 0x2b2420 : 0x4a3c30, roughness: 0.5 }))); m.scale.setScalar(0.0001); m.userData.v = V(0.12 + jit(0.5), 0.25, 0.42 + Math.random() * 0.25); return m; }), y = V(0, 0.74, 0.08), T = 1.3, baby = temp(seed().userData.sprout); baby.position.set(0.34, 0, 0.32); baby.scale.setScalar(0.0001);
+      return [[T, k => L.forEach((m, i) => { const t = k * T - i * 0.07; if (t < 0) return; m.scale.set(0.011, 0.019, 0.008); drop(m, y, m.userData.v, 0.012, t); }), () => { note('үр', 0.32, 0.72, 0.3, '#ffe3b8'); }], [1.0, k => baby.scale.setScalar(0.0001 + 0.75 * back(k)), () => { note('шинэ ургамал', 0.4, 0.4, 0.34, '#b8f08a'); }], [0.2, () => {}]];
+    },
+    move() {
+      const u = obj.userData, s = sunBall(-0.8, 0.72, 0.3);
+      return [[2.4, k => { const a = Math.PI * (1 - ease(k)); s.position.set(0.8 * Math.cos(a), 0.66 + 0.4 * Math.sin(a), 0.3); u.bud.rotation.set(-0.35 * Math.sin(a) - 0.1, Math.atan2(s.position.x, 0.55), 0); u.plant.rotation.z = -0.1 * Math.cos(a); }, () => { u.head.visible = false; u.bud.visible = true; note('залуу нахиа нарыг дагана', 0.05, 0.32, 0.44, '#ffe27a'); }], [0.2, () => {}]];
+    },
+  };
+  SUN.sense = SUN.move;
+
+  // ── үр ──
+  const SEED = {
+    eat() { const b = obj.userData.bean; return [[1.9, k => { const q = Math.sin(k * Math.PI); b.material.emissive.setRGB(0.75 * q, 0.42 * q, 0.08 * q); }, () => { note('дотор нь шим тэжээлийн нөөц', 0.05, 0.42, 0.12, '#ffd27a'); }]]; },
+    breathe() { return [[1.0, flow(5, 0x7fd4ff, 0.008, () => V(0.34, 0.3 + jit(0.1), 0.2), () => V(0.05, 0.13, 0.03)), () => { note('маш бага хүчилтөрөгч', 0.22, 0.46, 0.1, '#8fdcff'); }], [1.0, flow(5, 0xb9c0c9, 0.007, () => V(-0.05, 0.14, 0.03), () => V(-0.34, 0.32 + jit(0.1), 0.2))]]; },
+    excrete() { return [[1.7, flow(8, 0xb9c0c9, 0.008, () => V(jit(0.12), 0.15, 0.03), () => V(jit(0.4), 0.5, 0.08), { lift: 0 }), () => { note('бага зэрэг нүүрсхүчлийн хий', 0, 0.62, 0.1, '#d3dae2'); }]]; },
+    grow() {
+      const s = obj.userData.sprout, d = Array.from({ length: 4 }, () => temp(dot(0x5ab4ff, 0.0001)));
+      return [[0.7, k => d.forEach((m, i) => { const t = clamp(k * 1.6 - i * 0.18); m.scale.set(0.012, 0.018, 0.012); m.position.set((i - 1.5) * 0.06, 0.75 - 0.62 * t * t, 0.05); m.visible = t > 0 && t < 1; }), () => { s.scale.setScalar(0.001); note('ус', 0.24, 0.6, 0.1, '#7cc4ff'); }], [1.5, k => s.scale.setScalar(Math.max(0.001, back(k)))], [0.1, () => {}]];
+    },
+    repro() {
+      const s = obj.userData.sprout, b = obj.userData.bean, L = [[0.36, 0.2], [-0.32, 0.26], [0.08, 0.4]].map(([x, z], i) => { const m = temp(new THREE.Mesh(b.geometry, b.material)); m.position.set(x, 0.035, z); m.rotation.y = i * 1.3; m.scale.setScalar(0.0001); return m; });
+      return [[1.0, k => s.scale.setScalar(Math.max(s.scale.x, back(k), 0.001))], [1.1, k => L.forEach((m, i) => { const t = clamp(k * 1.7 - i * 0.25); m.scale.setScalar(0.0001 + 0.5 * back(t)); m.position.y = 0.035 + 0.14 * Math.sin(t * Math.PI); }), () => { sfx.pop(); note('шинэ үр', 0.34, 0.24, 0.3, '#ffd27a'); }], [0.2, () => {}]];
+    },
+    move() { const s = obj.userData.sprout; return [[1.9, k => { const e = Math.max(0.001, ease(k)); s.scale.set(e, Math.max(0.001, back(k)), e); }, () => { note('нахиа — дээш', 0.28, 0.55, 0.1, '#b8f08a'); note('үндэс — доош', -0.3, 0.26, 0.24, '#f7f0e2'); }], [0.1, () => {}]]; },
+  };
+  SEED.sense = SEED.grow;
+
+  // ── лаа ──
+  // Утаа: зөөлөн саарал үүлс дээшилж, тэлж, замхарна
+  function smoke() {
+    const L = Array.from({ length: 14 }, (_, i) => { const m = temp(new THREE.Sprite(new THREE.SpriteMaterial({ map: puffMap(), color: 0xaab2bb, transparent: true, opacity: 0, depthWrite: false }))); m.userData.w = i * 1.7; m.material.rotation = i; return m; });
+    return k => L.forEach((m, i) => { const t = clamp((k - 0.5 * (i / 14)) / 0.5), r = 0.05 + 0.2 * t; m.position.set((0.02 + 0.09 * t) * Math.sin(m.userData.w + t * 3), 0.56 + 0.46 * t, 0.05 * t * Math.cos(m.userData.w)); m.scale.set(r, r, 1); m.material.opacity = 0.55 * Math.sin(Math.PI * Math.min(0.999, t)); });
+  }
+  const CANDLE = {
+    eat() { const u = obj.userData; return [[1.9, k => { const q = Math.sin(k * Math.PI), e = ease(k); u.wax.scale.y = 1 - 0.1 * e; u.flame.position.y = 0.395 - 0.036 * e; u.flame.scale.set(1 + 0.15 * q, 1 + 0.4 * q, 1 + 0.15 * q); }, () => { note('лав шатаж багасна', 0.42, 0.24, 0.1, '#ffd27a'); }], [0.3, k => { u.wax.scale.y = 0.9 + 0.1 * k; u.flame.position.y = 0.359 + 0.036 * k; }]]; },
+    breathe() { return [[1.7, flow(16, 0x7fd4ff, 0.011, i => V(0.5 * Math.cos(i * 2.4), 0.4 + jit(0.3), 0.5 * Math.sin(i * 2.4)), () => V(0, 0.45, 0)), () => { note('хүчилтөрөгч хэрэглэнэ', 0.05, 0.8, 0.1, '#8fdcff'); }]]; },
+    excrete() { return [[1.9, smoke(), () => { note('утаа', 0.26, 0.85, 0.1, '#d3dae2'); }]]; },
+    grow() { const f = obj.userData.flame; return [[1.8, k => { const q = Math.sin(k * Math.PI); f.scale.set(1 + 0.5 * q, 1 + 0.95 * q, 1 + 0.5 * q); }]]; },
+    move() { const f = obj.userData.flame; return [[1.7, k => { f.rotation.z = 0.42 * Math.sin(k * Math.PI) * Math.sin(k * 17); f.scale.set(1, 1 + 0.2 * Math.sin(k * 31), 1); }]]; },
+  };
+  const OTHER = {
+    eat() { const c = temp(carrot()), y0 = { stone: 0.36, robot: 0.76, crystal: 0.3 }[key] || 0.45; c.scale.setScalar(1.1); return [[0.5, k => { c.position.set(0, 1.2 - (1.2 - y0) * k * k, 0.05); }], [0.8, k => { c.position.set(0.5 * k, y0 + 0.55 * k - (y0 + 0.52) * k * k, 0.05 + 0.32 * k); c.rotation.set(0, 1.2 * k, -3.2 * k); }, () => { sfx.tick(); }], [0.3, () => {}]]; },
+    grow() { return [[1.6, k => { obj.scale.setScalar(0.55 + 0.45 * ease(k)); }, () => { note('талст томорно', 0.05, 0.6, 0.1, '#ffffff'); }], [0.2, () => {}]]; },
+    move() { const u = obj.userData; return [[2.0, k => { const w = k * Math.PI * 10; obj.position.set(0, 0.012 * Math.abs(Math.sin(w)), 0.24 * Math.sin(k * Math.PI)); obj.rotation.z = 0.07 * Math.sin(w); u.key.rotation.z = k * 16; }, () => { note('батарей, механизм', 0.05, 0.94, 0.1, '#ffffff'); }]]; },
+    sense() { const f = hand(), x1 = { stone: 0.27, robot: 0.17, crystal: 0.16, candle: 0.09 }[key] || 0.25, y1 = { stone: 0.2, robot: 0.3, crystal: 0.16, candle: 0.2 }[key] || 0.3; return [[0.6, k => f.position.lerpVectors(V(1.2, y1 + 0.05, 0.1), V(x1, y1, 0.06), ease(k))], [0.8, k => { f.position.x = x1 + 0.03 * Math.abs(Math.sin(k * Math.PI * 2)); }, () => { sfx.click(); }], [0.5, k => { f.position.x = x1 + 1.0 * ease(k); }]]; },
+  };
+  const SHOW = { rabbit: RABBIT, fish: FISH, sun: SUN, seed: SEED, candle: CANDLE };
+
+  // Үзэгдлийн үед камер ойртож, болж буй газар руугаа жаахан шилжинэ; дараа нь буцна. Хүүхэд өөрөө эргүүлсэн өнцөг хэвээр.
+  const NEAR = { 'rabbit.eat': [0.72, -0.14, 0.05], 'rabbit.excrete': [0.64, -0.16, -0.14], 'rabbit.repro': [0.86, 0, -0.08], 'rabbit.move': [0.9, 0, 0], 'rabbit.grow': [0.95, 0, 0.02], 'rabbit.sense': [0.92, 0, 0.03], 'sun.eat': [0.92, 0, 0.04], 'sun.repro': [0.92, 0.05, 0] };
+  const cam = { f: 1, x: 0, y: 0 }; let want = [1, 0, 0];
+  function follow(dt) {
+    const q = Math.min(1, dt * (reduced ? 60 : 3.2)), f = cam.f + (want[0] - cam.f) * q, x = cam.x + (want[1] - cam.x) * q, y = cam.y + (want[2] - cam.y) * q, T = S.controls.target, P = S.camera.position;
+    if (Math.abs(f - cam.f) + Math.abs(x - cam.x) + Math.abs(y - cam.y) < 1e-5) return;
+    P.sub(T).multiplyScalar(f / cam.f); T.x += x - cam.x; T.y += y - cam.y; P.add(T); Object.assign(cam, { f, x, y });
+  }
+
   function test(sk) {
     if (!key || busy) return;
     busy = true; drawSigns();
-    // Тайз харагдахгүй үед (утсанд товч дарахад хуудас гүйнэ) хөдөлгөөн зогсдог — дүнг 3 секундын дараа заавал гаргана.
-    let finished = false, finishSun;
-    const o = OBJ[key], [r, text] = o.res[sk], s = SIGNS.find(x => x.k === sk), done = () => {
+    want = NEAR[`${key}.${sk}`] || [key === 'fish' ? 0.6 : key === 'seed' ? 0.68 : 0.84, 0, key === 'fish' ? -0.04 : key === 'seed' ? -0.12 : 0];
+    clearFx(); anims = []; pose();
+    const o = OBJ[key], [r, text] = o.res[sk], s = SIGNS.find(x => x.k === sk);
+    const make = (SHOW[key] && SHOW[key][sk]) || (r === 0 && sk !== 'eat' && sk !== 'sense' ? scan : OTHER[sk]) || scan, list = make();
+    // Тайз харагдахгүй үед (утсанд товч дарахад хуудас гүйнэ) хөдөлгөөн зогсдог — дүнг хугацаанд нь заавал гаргана.
+    let finished = false;
+    const done = cut => {
       if (finished) return;
       finished = true; clearTimeout(fallback);
-      if (finishSun) finishSun();
+      if (cut) anims = [];
+      pose();
+      if (key === 'seed' && ['grow', 'move', 'sense', 'repro'].includes(sk)) obj.userData.sprout.scale.setScalar(1);
       res[key][sk] = r; arcMat.emissive.set(GLOW[r]);
       if (r === 1) sfx.ok(); else if (r === 2) sfx.beep(0.5); else sfx.tick();
       say(`${s.icon} ${s.name}: ${MARK[r]} ${text}`);
-      busy = false; drawSigns(); drawAsk(); drawTable(); refreshBig();
+      busy = false; want = [1, 0, 0]; drawSigns(); drawAsk(); drawTable(); refreshBig();
     };
-    const fallback = setTimeout(done, 3000);
-    arcMat.emissive.set(0x3a7cff); sfx.whoosh();
-    const ud = obj.userData;
-    if (key === 'sun' && (sk === 'move' || sk === 'sense')) {
-      // Дэлбээлсэн цэцгийг түр нууж, нарыг дагаж буй залуу нахиаг харуулна.
-      const bud = temp(ball(0.09, 0x7ba833)), sun = temp(ball(0.08, 0xffcd42));
-      ud.head.visible = false;
-      finishSun = () => { bud.visible = sun.visible = false; ud.head.visible = true; };
-      tween(1.6, k => {
-        sun.position.set(k * 1.4 - 0.7, 1 + 0.28 * Math.sin(k * Math.PI), 0);
-        bud.position.set((k - 0.5) * 0.12, 0.76, 0);
-      }, done);
-    } else if (sk === 'eat') {
-      const food = temp(key === 'rabbit' ? new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xff8a1f })) : ball(0.04, 0x5cc46a));
-      if (key === 'rabbit') food.rotation.x = Math.PI;   // лууван үзүүрээрээ доош
-      food.position.set(0.05, 1.2, 0.15);
-      tween(0.6, k => { food.position.y = 1.2 - 0.62 * k; }, () => {
-        if (r === 1) tween(0.35, k => { food.scale.setScalar(1 - k); obj.scale.setScalar(1 + 0.06 * Math.sin(k * Math.PI)); }, done);
-        else tween(0.45, k => { food.position.x = 0.05 + 0.5 * k; food.position.y = 0.58 - 0.48 * k * k; if (r === 2 && ud.flame) ud.flame.scale.setScalar(1 + 0.6 * Math.sin(k * Math.PI)); }, done);
-      });
-    } else if (sk === 'breathe' || sk === 'excrete') {
-      if (r === 0) { tween(0.7, () => {}, done); return; }
-      const smoke = r === 2, up = sk === 'breathe' || smoke, list = [];
-      for (let i = 0; i < 6; i++) {
-        const b = temp(ball(smoke ? 0.045 : sk === 'breathe' ? 0.03 : 0.025, smoke ? 0x9aa3ad : sk === 'breathe' ? 0xbfe9ff : 0x5aa7ff, smoke ? 0.55 : 0.75));
-        b.position.set((Math.random() - 0.5) * 0.2, up ? 0.55 : 0.2, 0.1 + (Math.random() - 0.5) * 0.15); b.userData.d = i * 0.12; list.push(b);
-      }
-      tween(1.3, k => { for (const b of list) { const t = Math.max(0, k * 1.3 - b.userData.d); if (up) b.position.y += 0.012; else { b.position.x += (b.position.x > 0 ? 1 : -1) * 0.006; b.position.y = Math.max(0.1, b.position.y - 0.004); } b.material.opacity = Math.max(0, (smoke ? 0.55 : 0.75) * (1 - t)); } if (sk === 'breathe' && r === 1) obj.scale.setScalar(1 + 0.04 * Math.sin(k * Math.PI * 4)); }, done);
-    } else if (sk === 'grow') {
-      if (key === 'seed' && ud.sprout) tween(1.2, k => { ud.sprout.scale.setScalar(Math.max(0.001, k)); }, done);
-      else if (r === 1) tween(1.1, k => { obj.scale.setScalar(1 + 0.3 * Math.sin(k * Math.PI)); }, done);
-      else if (r === 2) tween(1.1, k => { if (ud.flame) ud.flame.scale.setScalar(1 + 0.8 * Math.sin(k * Math.PI)); else obj.scale.setScalar(1 + 0.2 * Math.sin(k * Math.PI)); }, done);
-      else tween(0.8, () => {}, done);
-    } else if (sk === 'repro') {
-      if (r !== 1) { tween(0.8, () => {}, done); return; }
-      const baby = temp(OBJ[key].build()); baby.position.set(0.62, 0.0, 0.25); baby.scale.setScalar(0.001);
-      if (key === 'seed' && baby.userData.sprout) baby.userData.sprout.scale.setScalar(1);
-      tween(1.0, k => { baby.scale.setScalar(0.42 * k); }, () => { done(); setTimeout(() => { if (fx.includes(baby)) tween(0.4, k => { baby.scale.setScalar(0.42 * (1 - k) + 0.001); }); }, 1400); });
-    } else if (sk === 'move') {
-      if (r === 0) { tween(0.8, () => {}, done); return; }
-      if (key === 'rabbit') tween(1.0, k => { obj.position.y = 0.25 * Math.abs(Math.sin(k * Math.PI * 2)); }, () => { obj.position.y = 0; done(); });
-      else if (key === 'fish') tween(1.2, k => { ud.fish.position.x = 0.13 * Math.sin(k * Math.PI * 2); ud.fish.rotation.y = -0.5 + 0.6 * Math.cos(k * Math.PI * 2); }, done);
-      else if (key === 'seed') tween(1.0, k => { ud.sprout.scale.setScalar(Math.max(ud.sprout.scale.x, k)); }, done);
-      else if (key === 'robot') tween(1.4, k => { obj.position.z = 0.22 * Math.sin(k * Math.PI); obj.rotation.z = 0.05 * Math.sin(k * Math.PI * 8); if (ud.key) ud.key.rotation.z = k * 12; }, () => { obj.rotation.z = 0; done(); });
-      else if (ud.flame) tween(1.2, k => { ud.flame.scale.set(1 + 0.2 * Math.sin(k * 40), 1 + 0.4 * Math.sin(k * 23), 1); ud.flame.position.x = 0.02 * Math.sin(k * 30); }, () => { ud.flame.scale.set(1, 1, 1); ud.flame.position.x = 0; done(); });
-      else tween(0.8, () => {}, done);
-    } else if (sk === 'sense') {
-      const finger = temp(new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.16, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffc9a8, roughness: 0.7 })));
-      finger.rotation.z = Math.PI / 2; finger.position.set(0.9, 0.4, 0.15);
-      tween(0.5, k => { finger.position.x = 0.9 - 0.52 * k; }, () => {
-        if (r === 1) {
-          if (key === 'rabbit') tween(0.5, k => { obj.position.x = -0.25 * Math.sin(k * Math.PI / 2); obj.position.y = 0.2 * Math.sin(k * Math.PI); }, () => tween(0.4, k => { obj.position.x = -0.25 * (1 - k); }, done));
-          else if (key === 'fish') tween(0.6, k => { ud.fish.position.x = -0.15 * Math.sin(k * Math.PI); }, done);
-          else tween(0.8, k => { if (ud.sprout) ud.sprout.scale.setScalar(Math.max(ud.sprout.scale.x, 0.4 + 0.6 * k)); }, done);
-        } else tween(0.7, () => {}, done);
-        sfx.click();
-      });
-    }
+    const fallback = setTimeout(() => done(true), 1000 * list.reduce((a, x) => a + x[0], 0) + 1200);
+    arcMat.emissive.set(0x3a7cff); sfx.whoosh(); say(`${s.name} — ажиглаарай`);
+    const next = i => { if (finished) return; if (i >= list.length) { done(false); return; } const [sec, f, init] = list[i]; if (init) init(); tween(sec, f, () => next(i + 1)); };
+    next(0);
   }
 
   panel.append(objGrid, h('p', { class: 'muted small' }, 'Шинж шалгах:'), signRow, ask, tableBox);
@@ -222,11 +425,15 @@ function mount({ stage, overlay, panel, completeLab, sfx }) {
       if (a.step) a.step(a.t / a.d);
       if (a.t >= a.d) { anims.splice(i, 1); if (a.end) a.end(); }
     }
-    if (!busy && !reduced) { spin += dt * 0.35; turn.rotation.y = 0.35 * Math.sin(spin); }
+    const now = performance.now() / 1000;
+    follow(dt);
+    if (!busy && !reduced) { spin += dt * 0.35; turn.rotation.y += (0.1 + 0.4 * Math.sin(spin) - turn.rotation.y) * Math.min(1, dt * 0.9); }   // үзэгдлийн дараа зөөлөн буцна
+    if (obj && obj.userData.live && !reduced) obj.userData.live(now);
+    if (grass.visible && !reduced) grass.userData.wind.value = now;
     if (obj && obj.userData.flame && !busy) { const f = obj.userData.flame, t = performance.now() / 1000; f.scale.set(1, 1 + 0.08 * Math.sin(t * 13) + 0.05 * Math.sin(t * 7), 1); }
   });
 
-  return () => { clearFx(); S.dispose(); };
+  return () => { clearFx(); S.dispose(); release(); };
 }
 
 export default {

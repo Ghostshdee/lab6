@@ -3,6 +3,7 @@
 // (ургамал, мөөг, сээр нуруугүйтэн, шувуу, хөхтөн, загас, хоёр нутагтан, мөлхөгч).
 import { THREE, makeStage, h, pedestal as podium } from './kit.js';
 import { rabbit, sunflower, fish, mushroom, ladybug, bird, frog, lizard } from './bio3d.js';
+import { free, release } from './sculpt.js';
 
 const KEY = {
   q1: { q: 'Ногоон навчаараа нарны гэрлээр хоолоо өөрөө бүтээдэг үү?', short: 'Нарны гэрлээр хоол бүтээдэг', yes: 'plant', no: 'q2' },
@@ -37,7 +38,7 @@ const ORG = {
   mush: { name: 'Мөөг', build: mushroom, g: 'fungi', dot: '#d93b3b' },
   bug: { name: 'Цох', build: ladybug, g: 'invert', dot: '#b02a2a' },
   bird: { name: 'Бор шувуу', build: bird, g: 'bird', dot: '#9a6a44' },
-  rab: { name: 'Туулай', build: rabbit, g: 'mammal', dot: '#ece7df' },
+  rab: { name: 'Туулай', build: rabbit, g: 'mammal', dot: '#c39c6c' },
   fish: { name: 'Загас', build: () => { const g = fish(false); g.userData.fish.rotation.y = -0.35; return g; }, g: 'fish', dot: '#ff8a1f' },
   frog: { name: 'Мэлхий', build: frog, g: 'amph', dot: '#4caf50', trap: { q1: 'Мэлхий ногоон өнгөтэй ч навчгүй — хоолоо нарны гэрлээр бүтээдэггүй, шавж барьж иддэг.' } },
   liz: { name: 'Гүрвэл', build: lizard, g: 'rept', dot: '#7c9a3c', trap: { q1: 'Гүрвэл ногоовтор өнгөтэй ч навчгүй — шавж барьж иддэг амьтан.' } },
@@ -62,16 +63,16 @@ function tag(txt, color) {
 }
 
 function mount({ stage, overlay, panel, completeLab, sfx }) {
-  const S = makeStage(stage, { pos: [0.9, 1.3, 2.5], target: [0.05, 0.45, 0], minDist: 1.3, maxDist: 6, bg: 0x0b1a24, fov: 40 });
+  const S = makeStage(stage, { pos: [0.72, 1.12, 2.05], target: [0.02, 0.4, 0], minDist: 1.1, maxDist: 6, bg: 0x0b1a24, fov: 40 });
   const { scene } = S;
   scene.fog = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const floor = podium(2.2);
   floor.position.y = -0.03; scene.add(floor);
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.08, 40), new THREE.MeshStandardMaterial({ color: 0x2a6f5a, roughness: 0.5 }));
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 0.08, 72), new THREE.MeshStandardMaterial({ color: 0x2a6f5a, roughness: 0.5 }));
   pedestal.position.y = 0.04; scene.add(pedestal);
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x9fe8c8, emissive: 0x1a5c44, emissiveIntensity: 0.6, roughness: 0.3 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.018, 10, 64), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.085; scene.add(ring);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.012, 10, 96), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.085; scene.add(ring);
   const turn = new THREE.Group(); turn.position.y = 0.08; scene.add(turn);
 
   // ── төлөв ──
@@ -133,7 +134,7 @@ function mount({ stage, overlay, panel, completeLab, sfx }) {
   }
 
   function select(k) {
-    if (obj) { turn.remove(obj); obj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    if (obj) { turn.remove(obj); free(obj); }
     key = k; obj = ORG[k].build(); turn.add(obj); node = 'q1'; path = []; pop = 1;
     ringMat.emissive.set(0x1a5c44);
     sfx.pop();
@@ -171,12 +172,13 @@ function mount({ stage, overlay, panel, completeLab, sfx }) {
     else say(done[key] ? `${ORG[key].name}: ${GROUP[ORG[key].g].name} — ${GROUP[ORG[key].g].note}.` : `${ORG[key].name}: ${KEY[node].q}`);
   });
   S.onTick(dt => {
+    if (obj && obj.userData.live && !reduced) obj.userData.live(performance.now() / 1000);
     if (!reduced) { spin += dt * 0.4; turn.rotation.y = 0.5 * Math.sin(spin); }
     if (pop > 0) { pop = Math.max(0, pop - dt * 2.2); turn.scale.setScalar(1 + 0.12 * Math.sin(pop * Math.PI)); }
     if (label && !reduced) label.position.y = label.userData.y + 0.03 * Math.sin(spin * 3);
   });
 
-  return () => { if (label) { label.material.map.dispose(); label.material.dispose(); } S.dispose(); };
+  return () => { if (label) { label.material.map.dispose(); label.material.dispose(); } S.dispose(); release(); };
 }
 
 export default {

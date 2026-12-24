@@ -3,6 +3,7 @@
 import { SUBJECTS, CATALOG, findLesson } from './lessons/catalog.js';
 import { parts } from './lessons/fractions.js';
 import { sfx, scraper, setSfx, setMusic, setTrack, prefs } from './sound.js';
+import { filmsFor } from './films.js';
 
 const KEY = 'lab6-ahits-v1';
 const NEED = 3;                                  // түвшин бүрд од авах зөв бодлогын тоо
@@ -487,13 +488,25 @@ function mountLab(L) {
   }
 }
 
+/* ── «Аавын 30 секунд»: хичээлтэй холбоотой богино бичлэг. Нийтлэгдсэн өдрөөсөө эхлэн гарна; iframe-гүй, хөнгөн ── */
+function filmsStrip(id) {
+  const F = filmsFor(id);
+  if (!F.length) return null;
+  return el('div', { class: 'films no-print' },
+    el('h3', null, '🎬 Аавын 30 секунд'),
+    el('div', { class: 'films-row' }, ...F.map(f => el('a', { class: 'film', href: `https://www.youtube.com/shorts/${f.id}`, target: '_blank', rel: 'noopener', 'aria-label': `${f.t} YouTube дээр үзэх` },
+      el('span', { class: 'film-pic' }, el('img', { src: `assets/films/${f.img}.webp`, alt: '', width: 180, height: 320, loading: 'lazy', decoding: 'async' }), el('span', { class: 'film-play', 'aria-hidden': 'true' }, '▶')),
+      el('span', { class: 'film-t' }, f.t)))),
+    el('p', { class: 'muted small' }, 'Товшвол YouTube дээр шинэ цонхонд нээгдэнэ.'));
+}
+
 function ideasSection(L) {
   return el('section', { class: 'card ideas', id: 'sec-ideas' },
     el('h2', null, '💡 Гол ойлголт'),
     el('div', { class: 'concepts' }, ...L.concepts.map(c => el('article', { class: 'concept' },
       el('span', { class: 'c-ico', 'aria-hidden': 'true' }, c.icon),
       el('div', null, el('h3', null, c.title), el('p', null, rich(c.text)))))),
-    ...L.facts.map(f => el('div', { class: 'fact' }, el('p', { class: 'fact-t' }, f.label), el('p', { class: 'fact-x' }, rich(f.text)), f.note ? el('p', { class: 'fact-n' }, rich(f.note)) : null)));
+    ...L.facts.map(f => el('div', { class: 'fact' }, el('p', { class: 'fact-t' }, f.label), el('p', { class: 'fact-x' }, rich(f.text)), f.note ? el('p', { class: 'fact-n' }, rich(f.note)) : null)), filmsStrip(L.id));
 }
 
 function examplesSection(L) {

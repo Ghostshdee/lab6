@@ -385,6 +385,16 @@ p { margin: 0 0 .6em; }
 .gloss { display: grid; gap: 4px 12px; grid-template-columns: fit-content(42%) minmax(0, 1fr); overflow-wrap: anywhere; }
 .gloss dt { font-weight: 900; }
 .gloss dd { margin: 0; color: #3a4064; }
+/* «Аавын 30 секунд» — богино бичлэгүүд */
+.films { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.films h3 { margin: 0 0 10px; }
+.films-row { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.film { flex: none; width: 124px; color: var(--ink); text-decoration: none; scroll-snap-align: start; }
+.film-pic { position: relative; display: block; aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--r-sm); background: #1d2242; box-shadow: var(--shadow); }
+.film-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.film-play { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding-left: 3px; border-radius: 50%; color: #fff; font-size: 1rem; background: var(--accent); border: 2px solid #fff; }
+.film-t { display: block; margin-top: 6px; font-size: .88rem; font-weight: 800; line-height: 1.25; }
+.film:hover .film-t { text-decoration: underline; }
 .links { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .links ul { padding-left: 1.2em; margin: 6px 0; }
 .links a { color: var(--accent); font-weight: 800; }

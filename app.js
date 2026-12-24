@@ -257,7 +257,10 @@ function setScreen(title) {
 }
 
 /* ── нүүр ── */
+let homeAt = null;   // хичээлээс буцахад дарсан картыг нь дэлгэцийн яг байсан байранд нь аваачна
+document.addEventListener('click', e => { const a = app.classList.contains('home-view') && e.target.closest('a[href^="#/"]'); if (a) homeAt = { card: a.classList.contains('lesson-card') && a.getAttribute('href'), top: a.getBoundingClientRect().top, y: window.scrollY }; }, true);
 function renderHome() {
+  const from = app.classList.contains('has-side');
   setScreen(); setTrack('lab'); tipsNow = GEN_TIPS;
   app.className = 'app home-view';
   const today = CATALOG.find(l => l.today && l.ready);
@@ -274,7 +277,8 @@ function renderHome() {
         el('p', { class: 'lead' }, 'Сурах бичгийн сэдэв бүрд 3D лаборатори, алхам алхмаар жишээ, 3 түвшний бодлого, богино тест.'),
         el('div', { class: 'hero-stats' },
           el('div', { class: 'stat' }, el('b', null, String(total)), el('span', null, ` / ${max} од`)),
-          el('div', { class: 'stat' }, el('b', null, String(ready)), el('span', null, ` / ${CATALOG.length} сэдэв бэлэн`)))),
+          el('div', { class: 'stat' }, el('b', null, String(ready)), el('span', null, ` / ${CATALOG.length} сэдэв бэлэн`))),
+        finder(today)),
       // Сэдвийн нэр өөрчлөгддөг тул дагавар залгахгүй (жишээ нь «шинж»-ээс / «хөдөлгөөн»-өөс зөрнө).
       heroArt(), aav('hello', today ? `За сайн уу, залуу минь! Өнөөдрийн сэдэв: **«${today.title}»**. Хамт эхэлье!` : 'За сайн уу, залуу минь! Сэдвээ сонгоорой.', 'hero-aav')),
     today ? el('a', { class: `today-card ${today.theme}`, href: `#/${today.id}` },
@@ -285,18 +289,84 @@ function renderHome() {
       starRow(starsOf(today.id)), el('span', { class: 'today-go' }, 'Эхлэх →')) : null,
     ...SUBJECTS.map(subjectBlock),
     el('p', { class: 'foot muted' }, 'Сэдвүүд 6-р ангийн сурах бичгийн гарчгаар. Тайлбар, бодлогыг тусгайлан зохиосон.')));
+  const card = from && homeAt && homeAt.card && app.querySelector(`.lesson-card[href="${homeAt.card}"]`);
+  if (from) window.scrollTo(0, card ? window.scrollY + card.getBoundingClientRect().top - homeAt.top : homeAt ? homeAt.y : 0);
+}
+// Хайлт ба хичээл рүү үсрэх товчнууд. Тоо бичвэл сурах бичгийн хуудсаар нь олно.
+// ө/ү-гүй гарнаас бичсэн ч олдохоор о, у болгож жишнэ.
+const plain = t => t.toLowerCase().replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
+const FIND = CATALOG.filter(l => l.ready).map(l => ({ l, t: plain(l.title), all: plain(`${l.title} ${l.idea} ${l.chapter} ${l.subjectName}`) }));
+function findLessons(text) {
+  const q = plain(text);
+  if (!q) return [];
+  if (/^(х |хуудас )?\d+$/.test(q)) {   // хоёр сурах бичиг: байгалийн ухаан, математик тус тусдаа дугаартай
+    const n = Number(q.match(/\d+/)[0]), book = m => FIND.map(f => f.l).filter(l => (l.subject === 'matematik') === m && l.page <= n).sort((a, b) => b.page - a.page)[0];
+    return n > 128 ? [] : [book(false), n <= 95 ? book(true) : null].filter(Boolean);
+  }
+  const by = (w, start) => FIND.map(f => ({ l: f.l, s: f.t.startsWith(w) ? 3 : ` ${f.t}`.includes(start + w) ? 2 : ` ${f.all}`.includes(start + w) ? 1 : 0 })).filter(x => x.s).sort((a, b) => b.s - a.s).map(x => x.l);
+  for (let w = q; w.length; w = w.length > 4 ? w.slice(0, -1) : '') { const r = by(w, w === q ? '' : ' '); if (r.length) return r.slice(0, 6); }   // нөхцөл залгасан үгийг богиносгож үзнэ
+  return [];
+}
+let lastFind = '';
+function finder(today) {
+  const go = l => el('a', { class: `find-card ${l.theme}`, href: `#/${l.id}` }, el('span', { class: 'fc-dot', 'aria-hidden': 'true' }, SUBJECTS.find(s => s.id === l.subject).icon),
+    el('span', { class: 'fc-t' }, el('b', null, l.title), el('small', null, `${l.subjectName} · х. ${l.page} · ${starsOf(l.id)}★`)));
+  const out = el('div', { class: 'find-out', role: 'status' });
+  const show = v => {
+    lastFind = v; const r = findLessons(v);
+    fill(out, ...r.map(go), v.trim() && !r.length ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
+  };
+  const input = el('input', { class: 'find-in', type: 'search', placeholder: 'Хайх: загас, х. 84', 'aria-label': 'Сэдэв хайх', autocomplete: 'off', enterkeyhint: 'search', maxlength: '40' });
+  input.value = lastFind; input.addEventListener('input', () => show(input.value));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { const a = out.querySelector('a'); if (a) a.click(); } });
+  const back = CATALOG.filter(l => l.ready && state.lessons[l.id] && state.lessons[l.id].last && starsOf(l.id) < 5).sort((a, b) => state.lessons[b.id].last - state.lessons[a.id].last)[0];
+  const jump = SUBJECTS.map(s => {
+    const ls = CATALOG.filter(l => l.subject === s.id), n = ls.reduce((a, l) => a + starsOf(l.id), 0), max = ls.length * 5;
+    return el('button', { class: `jump ${s.theme}`, type: 'button', style: `--p:${((n / max) * 100).toFixed(1)}`, 'aria-label': `${s.name}: ${max} одноос ${n}. Сэдвүүд рүү очих`, onclick: () => { openSubject[s.id](); scrollTo(document.getElementById(`s-${s.id}`)); } },
+      el('span', { class: 'jump-ring', 'aria-hidden': 'true' }, el('span', null, s.icon)), el('b', null, s.name), el('small', null, `${n}/${max}★`));
+  });
+  if (lastFind) show(lastFind);
+  return el('div', { class: 'finder' },
+    back && back !== today ? el('a', { class: `find-back ${back.theme}`, href: `#/${back.id}` }, el('span', { 'aria-hidden': 'true' }, '↩'), el('span', null, 'Үргэлжлүүлэх: ', el('b', null, back.title))) : null,
+    el('label', { class: 'find-box' }, el('span', { 'aria-hidden': 'true' }, '🔎'), input), out, el('div', { class: 'jumps' }, ...jump));
 }
 function heroArt() {
   const img = topicImg('hero', 'hero-img');
   img.addEventListener('load', () => img.closest('.hero') && img.closest('.hero').classList.add('has-art'), { once: true });
   return img;
 }
+// Эвхэгддэг жагсаалт: хичээлийн нэр → бүлэг → сэдвүүд. Дотор талыг анх дэлгэхэд л үүсгэнэ (хураалттай үед зураг татахгүй).
+// Аль нь дэлгээтэй байсныг төхөөрөмж дээр санаж, хичээлээс буцахад хэвээр нь үзүүлнэ.
+const FOLD_KEY = 'lab6-delgemel-v1';
+let folds = {};
+try { folds = JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (e) { /* хадгалах санг хаасан байж болно */ }
+function fold(key, def, tag, cls, kids, make) {
+  const inner = el('div', { class: 'fold-in' }), body = el('div', { class: 'fold', id: `f-${key}` }, inner);
+  const btn = el('button', { class: `${cls} fold-btn`, type: 'button', 'aria-controls': `f-${key}` }, ...kids, el('span', { class: 'fold-v', 'aria-hidden': 'true' }));
+  const set = (on, save = true) => {
+    if (on && !inner.childNodes.length) inner.append(...make());
+    btn.setAttribute('aria-expanded', String(on)); body.classList.toggle('open', on); inner.inert = !on;
+    if (save) { folds[key] = on; try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch (e) { /* хувийн цонх гэх мэт */ } }
+  };
+  btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+  set(folds[key] ?? def, false);
+  return { nodes: [el(tag, { class: 'fold-h' }, btn), body], set };
+}
+const ABOUT = { fizik: 'Энерги, хүч, гэрэл', biologi: 'Амьд бие, эс, өсөлт, орчин', himi: 'Бодис, материал, хүчил, ус', matematik: 'Тоо, бутархай, процент, тэгшитгэл' };
+const openSubject = {};
 function subjectBlock(s) {
-  const count = s.chapters.reduce((n, c) => n + c.lessons.length, 0);
-  return el('section', { class: `subject ${s.theme}` },
-    el('div', { class: 'subject-head' }, el('span', { class: 'subject-icon', 'aria-hidden': 'true' }, s.icon), el('h2', null, s.name), el('span', { class: 'subject-count' }, `${count} сэдэв`)),
-    ...s.chapters.map(c => el('div', { class: 'chapter' }, el('h3', null, c.title),
-      el('div', { class: 'lesson-grid' }, ...c.lessons.map(lessonCard)))));
+  const all = s.chapters.flatMap(c => c.lessons), last = all.filter(l => state.lessons[l.id]?.last).sort((a, b) => state.lessons[b.id].last - state.lessons[a.id].last)[0];
+  const f = fold(s.id, false, 'h2', 'subject-head', [
+    el('span', { class: 'subject-icon', 'aria-hidden': 'true' }, s.icon),
+    el('span', { class: 'subject-name' }, s.name, el('small', null, ABOUT[s.id])), el('span', { class: 'subject-count' }, `${all.length} сэдэв`),
+  ], () => s.chapters.map((c, i) => {
+    // Цөөн сэдэвтэй хичээлийн бүлгүүд шууд дэлгээтэй; математик шиг олон сэдэвтэйд сүүлд үзсэн бүлэг л дэлгээтэй.
+    const def = all.length <= 12 || (!!last && c.lessons.includes(last)), n = c.lessons.reduce((a, l) => a + starsOf(l.id), 0);
+    return el('div', { class: 'chapter' }, ...fold(`${s.id}-${i + 1}`, def, 'h3', 'chapter-head', [el('span', { class: 'chapter-name' }, c.title), el('small', null, `${c.lessons.length} сэдэв${n ? ` · ${n}★` : ''}`)],
+      () => [el('div', { class: 'lesson-grid' }, ...c.lessons.map(lessonCard))]).nodes);
+  }));
+  openSubject[s.id] = () => f.set(true);
+  return el('section', { class: `subject ${s.theme}`, id: `s-${s.id}` }, ...f.nodes);
 }
 function lessonCard(l) {
   return el('a', { class: 'lesson-card' + (l.ready ? '' : ' soon'), href: `#/${l.id}` },
@@ -752,7 +822,7 @@ const hideHelper = helper();
 window.addEventListener('hashchange', route);
 // Товч, карт дарахад жижиг «тик» (зөв/буруу шалгах товчинд өөрийн дуу бий).
 document.addEventListener('click', e => {
-  const b = e.target.closest('button, a.lesson-card, a.today-card, a.side-l, a.btn');
+  const b = e.target.closest('button, a.lesson-card, a.find-card, a.find-back, a.today-card, a.side-l, a.btn');
   if (!b || b.disabled || b.classList.contains('choice') || b.classList.contains('icon')) return;
   if (b.closest('.ans-row')) return;
   sfx.click();

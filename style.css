@@ -152,6 +152,18 @@ p { margin: 0 0 .6em; }
 .today-img { position: absolute; right: 16px; top: 50%; transform: translateY(-50%) rotate(4deg); width: 118px; height: 118px; border-radius: 26px; object-fit: cover; box-shadow: 0 10px 24px rgba(0, 0, 0, .22); border: 3px solid rgba(255, 255, 255, .8); }
 @media (max-width: 480px) { .today-card { padding-right: 112px; } .today-img { width: 84px; height: 84px; right: 12px; } }
 .today-card:not(:has(.today-img)) { padding-right: 20px; }
+/* «Хүний бие 3D» атласын карт */
+.atlas-card { position: relative; display: block; min-height: 320px; margin-bottom: 22px; overflow: hidden; border-radius: 22px; color: #fff; background: radial-gradient(900px 420px at 72% 40%, #1c2d63, #0c1433 75%); text-decoration: none; box-shadow: 0 14px 34px rgba(12, 20, 51, .32), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.atlas-card:hover { transform: translateY(-3px); }
+.atlas-card:active { transform: scale(.99); }
+.atlas-card img { position: absolute; right: 0; top: 0; width: auto; height: 100%; max-width: 72%; object-fit: cover; object-position: 100% 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%); mask-image: linear-gradient(90deg, transparent, #000 26%); }
+.at-body { position: relative; display: grid; justify-items: start; align-content: end; gap: 6px; width: min(44%, 430px); min-height: 320px; padding: 20px 0 26px 28px; }
+.at-tag { padding: 2px 10px; border-radius: 999px; background: #ffd45c; color: #2a1c00; font-size: .78rem; font-weight: 900; }
+.at-title { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 900; line-height: 1.08; }
+.at-sub { font-weight: 700; color: #d5dcf7; }
+.at-go { display: inline-flex; align-items: center; min-height: 46px; margin-top: 6px; padding: 0 18px; border-radius: 14px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .4); font-weight: 900; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+@media (max-width: 760px) { .atlas-card img { position: static; width: 100%; max-width: none; height: 216px; -webkit-mask-image: none; mask-image: none; } .at-body { width: auto; min-height: 0; padding: 14px 18px 18px; } }
+.find-atlas { --accent: #1f3f9a; }
 .today-go { justify-self: start; margin-top: 6px; background: #fff; color: var(--b); padding: 8px 16px; border-radius: 12px; font-weight: 900; }
 .today-card .stars .off { color: rgba(255, 255, 255, .35); }
 .today-card .stars { color: #ffe08a; }

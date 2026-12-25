@@ -288,6 +288,10 @@ function renderHome() {
       el('span', { class: 'today-title' }, today.title),
       el('span', { class: 'today-sub' }, `${today.subjectName} · ${today.chapter.split('.')[0]} · х. ${today.page}`),
       starRow(starsOf(today.id)), el('span', { class: 'today-go' }, 'Эхлэх →')) : null,
+    el('a', { class: 'atlas-card', href: 'bie.html' },
+      el('img', { src: 'bie/card.webp', alt: '', width: '1200', height: '560', loading: 'lazy', decoding: 'async' }),
+      el('span', { class: 'at-body' }, el('span', { class: 'at-tag' }, 'Шинэ'), el('span', { class: 'at-title' }, 'Хүний бие 3D'),
+        el('span', { class: 'at-sub' }, 'Яс, булчин, судас, мэдрэл, дотор эрхтэн. Дарж нэрийг нь мэдээд, «Хаана байна?» тоглоорой.'), el('span', { class: 'at-go' }, 'Биеийг нээх'))),
     ...SUBJECTS.map(subjectBlock),
     el('p', { class: 'foot muted' }, 'Сэдвүүд 6-р ангийн сурах бичгийн гарчгаар. Тайлбар, бодлогыг тусгайлан зохиосон.')));
   const card = from && homeAt && homeAt.card && app.querySelector(`.lesson-card[href="${homeAt.card}"]`);
@@ -296,6 +300,9 @@ function renderHome() {
 // Хайлт ба хичээл рүү үсрэх товчнууд. Тоо бичвэл сурах бичгийн хуудсаар нь олно.
 // ө/ү-гүй гарнаас бичсэн ч олдохоор о, у болгож жишнэ.
 const plain = t => t.toLowerCase().replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
+// Биеийн эрхтэн хайвал «Хүний бие 3D» атлас шууд тухайн системээрээ нээгдэнэ
+const BODY = [['bone', /(^|\s)(яс|араг|нугалам|хавирга)/], ['muscle', /булчин/], ['heart', /зүрх/], ['blood', /судас|артери/], ['nerve', /тархи|мэдрэл/], ['lung', /уушги|амьсгал/], ['gut', /ходоод|гэдэс|элэг/], ['kidney', /бөөр|дэлүү/], ['skin', /арьс|хүний бие|эрхтэн|анатоми/]];
+const bodyFor = t => (BODY.find(([, re]) => re.test(t.toLowerCase())) || [])[0];
 const FIND = CATALOG.filter(l => l.ready).map(l => ({ l, t: plain(l.title), all: plain(`${l.title} ${l.idea} ${l.chapter} ${l.subjectName}`) }));
 function findLessons(text) {
   const q = plain(text);
@@ -315,7 +322,8 @@ function finder(today) {
   const out = el('div', { class: 'find-out', role: 'status' });
   const show = v => {
     lastFind = v; const r = findLessons(v);
-    fill(out, ...r.map(go), v.trim() && !r.length ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
+    const body = bodyFor(v), atlas = body && el('a', { class: 'find-card find-atlas', href: `bie.html#${body}` }, el('span', { class: 'fc-dot', 'aria-hidden': 'true' }, '🫀'), el('span', { class: 'fc-t' }, el('b', null, 'Хүний бие 3D'), el('small', null, '3D атлас · эргүүлж, дарж үзэх')));
+    fill(out, ...r.map(go), atlas, v.trim() && !r.length && !atlas ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
   };
   const input = el('input', { class: 'find-in', type: 'search', placeholder: 'Хайх: загас, х. 84', 'aria-label': 'Сэдэв хайх', autocomplete: 'off', enterkeyhint: 'search', maxlength: '40' });
   input.value = lastFind; input.addEventListener('input', () => show(input.value));

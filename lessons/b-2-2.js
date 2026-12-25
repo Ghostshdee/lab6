@@ -154,7 +154,9 @@ function mount({stage,overlay,panel,completeLab,sfx}) {
   const detail=h('div',{class:'classify','aria-live':'polite'});
   const ask=h('div',{class:'classify'});
   const score=h('p',{class:'disc-note'});
-  panel.append(tabs,action,detail,ask,score);
+  // Жинхэнэ загвар: сонгосон тогтолцоогоороо «Хүний бие 3D» атлас нээгдэнэ
+  const atlas=h('a',{class:'btn ghost',href:'bie.html'},'🫀 Жинхэнэ 3D биеэр үзэх');
+  panel.append(tabs,action,detail,ask,score,atlas);
   function point(t) {
     if (!curve) return;
     curve.getPointAt(t,marker.position);
@@ -179,6 +181,7 @@ function mount({stage,overlay,panel,completeLab,sfx}) {
   function draw(moving) {
     const item=systems[active], route=routes[active], step=steps[active];
     layers.forEach((g,i)=>{g.visible=i===active;});
+    atlas.setAttribute('href','bie.html#'+['gut','lung','blood','nerve','muscle','kidney'][active]);
     tabs.replaceChildren(...systems.map((s,i)=>h('button',{type:'button',class:'mat'+(i===active?' on':'')+(done.has(i)?' done':''),
       'aria-pressed':String(i===active),onclick:()=>choose(i)},s.title+(done.has(i)?' ✓':''))));
     score.textContent=done.size+'/6 · '+(done.size===6?'Бүх тогтолцооны үүргийг оллоо!':'Тэмдэг тавиагүй тогтолцоог сонгоод үргэлжлүүлээрэй.');
@@ -277,6 +280,7 @@ export default {
     {type:'choice',q:'Бөмбөг барихад аль хос үйлдэл зөв бэ?',choices:['Мэдрэл дохио дамжуулж, булчин агшина','Яс агшиж, мэдрэл ясыг татна','Булчин дохиог бодож, тархи ясыг татна'],answer:'Мэдрэл дохио дамжуулж, булчин агшина',explain:'Мэдрэлийн дохиогоор булчин агшиж ясыг хөдөлгөнө.'},
     {type:'choice',q:'Шээсийг үүсгэдэг ба түр хадгалдаг эрхтнийг дарааллаар нь сонго.',choices:['Бөөр → давсаг','Давсаг → бөөр','Ходоод → бөөр'],answer:'Бөөр → давсаг',explain:'Шээс бөөрнөөс шээлэйгээр давсагт очно.'},
   ],
+  links:[{title:'Хүний бие 3D',url:'bie.html',note:'яс, булчин, судас, мэдрэл, дотор эрхтнийг эргүүлж, дарж үзэх атлас'}],
   summary:['Хэд хэдэн эрхтэн хамтарч нэг тогтолцооны үүргийг гүйцэтгэнэ.',
     ...routes.map((r,i)=>(i===0?'Хоолны':'Агаарын')+' зам — '+r.map(x=>x[0]).join(' → ')+'.'),
     'Цус хүчилтөрөгч, шим бодис зөөнө. Мэдрэлийн дохиогоор булчин агшиж ясыг хөдөлгөнө. Бөөр цусыг шүүнэ.'],

@@ -12,6 +12,9 @@ const el = (tag, at, ...kids) => {
 const S = Object.fromEntries(SYS.map(s => [s.k, s])), byFile = Object.fromEntries(Object.entries(OWN).map(([f, k]) => [f, S[k]]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, app = document.getElementById('app'), BEST = 'lab6-bie-best';
 
+// Хичээлээс орж ирсэн бол тэр хичээл рүү нь, шууд нээсэн бол лабын нүүр рүү буцна
+const goBack = e => { let own = false; try { own = new URL(document.referrer).origin === location.origin; } catch (x) { /* шууд нээсэн */ } if (own && history.length > 1) { e.preventDefault(); history.back(); } };
+
 // ── бүтэц ──
 const stage = el('main', { class: 'stage' }), card = el('section', { class: 'card', 'aria-live': 'polite' }), dock = el('nav', { class: 'dock', 'aria-label': 'Биеийн системүүд' });
 const bar = el('div', { class: 'bar' }, el('i')), undo = el('button', { class: 'pill undo', type: 'button', hidden: true, onclick: () => { A.unhide(); sync(); sfx.click(); } });
@@ -21,7 +24,7 @@ const btnS = ico('Дуу', p0.sfx ? '🔊' : '🔇', () => { const on = !prefs()
 const btnM = ico('Хөгжим', '🎵', () => { const on = !prefs().music; setMusic(on); btnM.setAttribute('aria-pressed', String(on)); }, p0.music);
 const btnG = el('button', { class: 'ib play', type: 'button', 'aria-label': '«Хаана байна?» тоглоом', onclick: () => (game ? endGame() : startGame()) }, '🎯', el('span', null, 'Хаана байна?'));
 app.replaceChildren(
-  el('header', { class: 'top' }, el('a', { class: 'ib', href: './#/', 'aria-label': 'Лаб руу буцах', title: 'Лаб руу буцах' }, '←'), el('h1', null, 'Хүний бие'), btnG, ico('Хэсэг хайх', '🔍', openFind), btnS, btnM, ico('Энэ загварын тухай', 'ⓘ', openAbout)),
+  el('header', { class: 'top' }, el('a', { class: 'ib', href: './#/', 'aria-label': 'Буцах', title: 'Буцах', onclick: goBack }, '←'), el('h1', null, 'Хүний бие'), btnG, ico('Хэсэг хайх', '🔍', openFind), btnS, btnM, ico('Энэ загварын тухай', 'ⓘ', openAbout)),
   stage, card, dock);
 stage.append(bar, undo);
 

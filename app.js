@@ -795,6 +795,7 @@ function mistakesSection(L) {
   return sec;
 }
 
+const isOwn = u => u.startsWith('#/') || u.startsWith('bie.html');   // лабын өөрийн хуудас
 function summarySection(L) {
   return el('section', { class: 'card summary', id: 'sec-sum' },
     el('div', { class: 'card-head' }, el('h2', null, '📋 Тойм'), el('button', { class: 'btn ghost sm no-print', type: 'button', onclick: () => window.print() }, '🖨 Хэвлэх')),
@@ -802,8 +803,8 @@ function summarySection(L) {
     el('h3', null, 'Нэр томьёо'),
     el('dl', { class: 'gloss' }, ...L.glossary.flatMap(([t, d]) => [el('dt', null, t), el('dd', null, d)])),
     L.links && L.links.length ? el('div', { class: 'links no-print' }, el('h3', null, '🔗 Цааш судлах'),
-      el('ul', null, ...L.links.map(k => el('li', null, el('a', k.url.startsWith('#/') ? { href: k.url } : { href: k.url, target: '_blank', rel: 'noopener' }, k.title), k.note ? ` — ${k.note}` : ''))),
-      L.links.some(k => !k.url.startsWith('#/')) ? el('p', { class: 'muted small' }, 'Симуляц: PhET Interactive Simulations, University of Colorado Boulder (', el('a', { href: 'https://phet.colorado.edu/en/licensing', target: '_blank', rel: 'noopener' }, 'CC BY-NC'), '). Гадаад сайт шинэ цонхонд нээгдэнэ.') : null) : null);
+      el('ul', null, ...L.links.map(k => el('li', null, el('a', isOwn(k.url) ? { href: k.url } : { href: k.url, target: '_blank', rel: 'noopener' }, k.title), k.note ? ` — ${k.note}` : ''))),
+      L.links.some(k => !isOwn(k.url)) ? el('p', { class: 'muted small' }, 'Симуляц: PhET Interactive Simulations, University of Colorado Boulder (', el('a', { href: 'https://phet.colorado.edu/en/licensing', target: '_blank', rel: 'noopener' }, 'CC BY-NC'), '). Гадаад сайт шинэ цонхонд нээгдэнэ.') : null) : null);
 }
 
 /* ── эцэг эхэд ── */

@@ -85,7 +85,8 @@ const mount=station(rounds,0x164258,({deck,say,result,pad,key,row,play,label,sfx
    else{
     label('Бүртгэл',0,2.4);
     const lines=Array.from({length:total},()=>record(0));
-    lines.forEach(m=>m.position.x-=.55);
+    const big=new T.Group();deck.add(big);big.scale.set(1.8,1.8,1);
+    lines.forEach(m=>{m.position.x-=.1;big.add(m);});
     say('Нэг зураас · Нэг машин');
     play(1.25,t=>lines.forEach((m,j)=>m.visible=j<Math.ceil(t*total)));
    }

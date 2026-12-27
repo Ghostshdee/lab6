@@ -581,3 +581,23 @@ p { margin: 0 0 .6em; }
 @media(min-width:720px) { .identity-cards { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media(max-width:719px) { .identity-cards { display: flex; flex-wrap: wrap; } .identity-card { flex: 1 1 22%; min-height: 46px; padding: 4px 2px; font-size: 16px; } .identity-card small { display: none; } .identity-card b { top: -2px; right: 3px; font-size: 12px; } }
 
+
+/* Цахилгаан хэлхээ */
+.lab:has(.wire-view) .bubble { border-color: #cf4816; background: #fff3dd; color: #792804; }
+.wire-view { aspect-ratio: 1.32; }
+.wire-view :is(.stage,canvas) { touch-action: pan-y !important; }
+.wire-view .stage-ui { display:block; padding:0; }
+.wire-view .wire-hot { position:absolute; transform: translate(-50%,-50%); min-width:44px; min-height:44px; padding:4px 8px; pointer-events:auto; background:#ffedbc; color:#623000; border:2px dashed #a34509; box-shadow:0 0 0 3px #ffb32c77; font-size:16px; }
+.wire-cards.identity-cards,.wire-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.wire-cards .identity-card { min-height:54px; padding:6px 14px; font-size:15px; }
+.wire-cards .identity-card b { top:2px; right:3px; font-size:13px; }
+.wire-panel { grid-template-columns:minmax(0,1fr); gap:8px; overflow-wrap:anywhere; }
+.wire-panel .btn { font-size:14px; min-width:44px; padding:6px 4px; line-height:1.32; }
+.wire-row { display:flex; gap:6px; }
+.wire-row button { flex:1; }
+.wire-value,.wire-meter,.wire-graph { text-align:center; background:#12213f; color:#ffdb92; font-weight:700; border-radius:12px; padding:8px; font-variant-numeric:tabular-nums; }
+.wire-meter svg,.wire-graph svg { width:100%; max-width:240px; display:block; margin:auto; }
+.wire-graph { margin:10px auto; width:100%; min-width:0; font-size:15px; }
+.wire-graph svg { max-width:390px; }
+.wire-panel small { font-size:13px; color:var(--muted); }
+

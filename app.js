@@ -646,6 +646,7 @@ const signed = v => v.trim().replace(/^−/, '-').replace(/^\+(?=\d)/, '');
 
 function problemCard(L, it, level, onChange, onNext) {
   const p = it.gen(R);
+  const diagram = p.diagram?.();
   let tries = 0, done = false, hints = 0;
   const fb = el('div', { class: 'fb', 'aria-live': 'polite' });
   const coach = el('div', { class: 'coach', 'aria-live': 'polite' });
@@ -681,6 +682,7 @@ function problemCard(L, it, level, onChange, onNext) {
     if (p.type === 'num' && L.id.startsWith('m-')) v = signed(v);
     if (p.type === 'num' && !isNum(v)) { fb.replaceChildren(el('span', { class: 'warn' }, 'Тоо бичээрэй.')); return; }
     const ok = p.type === 'num' ? answerMatches(L.id, v, p) : v === p.answer;
+    diagram?.reveal(v);
     const r = rec(L.id);
     if (ok) {
       if (btn) btn.classList.add('ok');
@@ -722,7 +724,7 @@ function problemCard(L, it, level, onChange, onNext) {
   }
   return el('div', { class: 'problem' },
     el('p', { class: 'p-tag' }, L.id.startsWith('m-') ? `${LV_NAME[level]} · ${it.title}` : `${'★'.repeat(LV_STARS[level])} ${LV_NAME[level]}`),
-    el('p', { class: 'q', tabindex: -1 }, rich(p.q)), answer, fb, coach, solBox, actions);
+    el('p', { class: 'q', tabindex: -1 }, rich(p.q)), diagram, answer, fb, coach, solBox, actions);
 }
 
 function quizSection(L) {

@@ -24,7 +24,15 @@ export function lab(w,height,rounds,build){
     root.quaternion.copy(camera.quaternion);
     scene.add(root);
     const add=m=>{root.add(m);return m;};
-    const plate=add(box(w,height,.32,std(ink),0,0,-.56));
+    const outline=new T.Shape(),x=w/2,y=height/2,d=.55;
+    outline.moveTo(-x+d,-y);
+    outline.lineTo(x-d,-y).quadraticCurveTo(x,-y,x,-y+d);
+    outline.lineTo(x,y-d).quadraticCurveTo(x,y,x-d,y);
+    outline.lineTo(-x+d,y).quadraticCurveTo(-x,y,-x,y-d);
+    outline.lineTo(-x,-y+d).quadraticCurveTo(-x,-y,-x+d,-y);
+    const plane=new T.ShapeGeometry(outline);
+    const plate=add(mesh(plane,glow(0x6183a9),0,0,-.42));
+    add(mesh(plane,glow(0x1b3055),0,0,-.4)).scale.set(1-.1/w,1-.1/height,1);
     plate.name='board';
     const bar=(length,width,color,x=0,y=0,z=0)=>add(box(length,width,.13,std(color),x,y,z));
     // Тайзыг бүхэлд нь чирч болно. Бариулын хүрээг дэлгэцийн хэмжээгээр тогтмол байлгана.
@@ -47,6 +55,7 @@ export function lab(w,height,rounds,build){
         m.rotation.z=a*deg;
         for(let i=0;i<=90;i++)p.setXYZ(i+1,...polar((b-a)*i/90,radius),0);
         p.needsUpdate=true;
+        return m;
       };
     };
     function label(){
@@ -75,11 +84,47 @@ export function lab(w,height,rounds,build){
       stage.setAttribute('data-fill',Math.max(sx*w,sy*height)/2);
     }
     fit();
-    const game=build({add,bar,pin,disc,sector,label});
+    // Хөдөлж буй хавтангийн оройг шинэчилж, торыг дахин ашиглана.
+    const facet=(color,count=3,z=-.2)=>{
+      const g=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(count*6),3);
+      const idx=[];
+      for(let i=0;i<count;i++){
+        const j=(i+1)%count;
+        if(i>1)idx.push(0,i-1,i,count,count+i,count+i-1);
+        idx.push(i,i+count,j,j,i+count,j+count);
+      }
+      g.setAttribute('position',p);g.setIndex(idx);
+      const m=add(mesh(g,std(color,{side:T.DoubleSide,roughness:.88}),0,0,z));
+      m.frustumCulled=false;
+      return points=>{
+        m.visible=!!points;
+        if(points){
+          points.forEach(([x,y,h=0],i)=>{p.setXYZ(i,x,y,h);p.setXYZ(i+count,x,y,h-.085);});
+          p.needsUpdate=true;
+          g.computeVertexNormals();
+        }
+        return m;
+      };
+    };
+    const rod=(c,r=.09,z=0)=>{
+      const m=add(cyl(r,r,1,std(c),0,0,z,16));
+      return (a,b)=>{
+        m.visible=!!b;
+        if(b){
+          const dx=b[0]-a[0],dy=b[1]-a[1];
+          m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,z);
+          m.rotation.z=Math.atan2(-dx,dy);
+          m.scale.y=Math.hypot(dx,dy);
+        }
+        return m;
+      };
+    };
+    const game=build({add,bar,pin,disc,sector,label,facet,rod});
+    let win=1;
     function draw(){
       minus.disabled=n===r.min;
       plus.disabled=n===r.max;
-      const msg=game.draw(r,n,drawn,solved);
+      const msg=game.draw(r,n,drawn,solved,win);
       ring.hidden=!!r.fixed||solved;
       const p=project(...grip.position.toArray());
       ring.style.left=(50+50*p.x)+'%';
@@ -89,7 +134,7 @@ export function lab(w,height,rounds,build){
     }
     function set(value,manual=true){
       if(manual){elapsed=1;feedback.textContent='';drawn=false;}
-      n=Math.max(r.min,Math.min(r.max,Math.round(value)));
+      n=r.fixed?r.start:Math.max(r.min,Math.min(r.max,Math.round(value)));
       draw();
     }
     function submit(choice){
@@ -98,12 +143,13 @@ export function lab(w,height,rounds,build){
       const hit=n===r.target;
       const ok=hit&&(!r.options||choice===r.correct);
       solved=ok;
+      win=ok&&r.animate&&!reduced?0:1;
       draw();
       check(ok,ok?r.why:hit?r.clue:r.tip);
     }
     return {
       start(round){
-        r=round;drawn=false;solved=false;
+        r=round;drawn=false;solved=false;win=1;
         function step(d){
           const b=button(d<0?'−':'+',()=>{set(n+d);sfx.pop();},'choice');
           b.setAttribute('aria-label',d<0?'Нэгээр багасгах':'Нэгээр нэмэх');
@@ -125,6 +171,7 @@ export function lab(w,height,rounds,build){
       },
       tick(dt){
         if(aspect!==camera.aspect||zoom!==camera.zoom){fit();draw();}
+        if(win<1){win=Math.min(1,win+dt/1.05);draw();}
         if(elapsed===1)return;
         elapsed=Math.min(1,elapsed+dt/1.15);
         const t=.5-.5*Math.cos(Math.PI*elapsed);

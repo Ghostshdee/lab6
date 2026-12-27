@@ -153,16 +153,18 @@ p { margin: 0 0 .6em; }
 @media (max-width: 480px) { .today-card { padding-right: 112px; } .today-img { width: 84px; height: 84px; right: 12px; } }
 .today-card:not(:has(.today-img)) { padding-right: 20px; }
 /* «Хүний бие 3D» атласын карт */
-.atlas-card { position: relative; display: block; min-height: 320px; margin-bottom: 22px; overflow: hidden; border-radius: 22px; color: #fff; background: radial-gradient(900px 420px at 72% 40%, #1c2d63, #0c1433 75%); text-decoration: none; box-shadow: 0 14px 34px rgba(12, 20, 51, .32), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.feature-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+.atlas-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; color: #fff; background: radial-gradient(120% 80% at 70% 20%, #1c2d63, #0c1433 75%); text-decoration: none; box-shadow: 0 14px 34px rgba(12, 20, 51, .32), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
 .atlas-card:hover { transform: translateY(-3px); }
 .atlas-card:active { transform: scale(.99); }
-.atlas-card img { position: absolute; right: 0; top: 0; width: auto; height: 100%; max-width: 72%; object-fit: cover; object-position: 100% 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%); mask-image: linear-gradient(90deg, transparent, #000 26%); }
-.at-body { position: relative; display: grid; justify-items: start; align-content: end; gap: 6px; width: min(44%, 430px); min-height: 320px; padding: 20px 0 26px 28px; }
-.at-tag { padding: 2px 10px; border-radius: 999px; background: #ffd45c; color: #2a1c00; font-size: .78rem; font-weight: 900; }
-.at-title { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 900; line-height: 1.08; }
+.atlas-card img { width: 100%; height: clamp(116px, 23vw, 270px); object-fit: cover; object-position: 100% 0; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.at-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 4px 24px 22px; }
+.at-tag { position: absolute; top: 14px; left: 14px; padding: 2px 10px; border-radius: 999px; background: #ffd45c; color: #2a1c00; font-size: .78rem; font-weight: 900; }
+.at-title { font-size: clamp(1.14rem, 3.2vw, 2.1rem); font-weight: 900; line-height: 1.12; }
 .at-sub { font-weight: 700; color: #d5dcf7; }
-.at-go { display: inline-flex; align-items: center; min-height: 46px; margin-top: 6px; padding: 0 18px; border-radius: 14px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .4); font-weight: 900; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-@media (max-width: 760px) { .atlas-card img { position: static; width: 100%; max-width: none; height: 216px; -webkit-mask-image: none; mask-image: none; } .at-body { width: auto; min-height: 0; padding: 14px 18px 18px; } }
+.at-short { display: none; }
+.at-go { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: auto; padding: 0 18px; border-radius: 14px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .4); font-weight: 900; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+@media (max-width: 560px) { .feature-row { gap: 10px; } .at-body { gap: 4px; padding: 0 12px 12px; } .at-tag { top: 86px; left: 12px; font-size: .72rem; } .at-long { display: none; } .at-short { display: block; margin-bottom: 4px; } .at-sub { font-size: .8rem; line-height: 1.3; } .at-go { width: 100%; padding: 0 4px; font-size: .9rem; } }
 .find-atlas { --accent: #1f3f9a; }
 .today-go { justify-self: start; margin-top: 6px; background: #fff; color: var(--b); padding: 8px 16px; border-radius: 12px; font-weight: 900; }
 .today-card .stars .off { color: rgba(255, 255, 255, .35); }
@@ -427,23 +429,23 @@ p { margin: 0 0 .6em; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 30px); opacity: 0; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 14px; font-weight: 800; transition: transform .25s, opacity .25s; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-/* Нүүр болон математикийн хичээлд зөвлөгөөний товчийг дээд мөрөнд багтаана. */
-.app:is(.home-view, .theme-matematik) .topbar { padding: 6px 68px 6px 12px; }
-.app:is(.home-view, .theme-matematik) .brand,
-.app:is(.home-view, .theme-matematik) .top-actions .btn { min-width: 44px; min-height: 44px; }
-.app:is(.home-view, .theme-matematik) .star-count { color: #855300; }
-.app:is(.home-view, .theme-matematik) ~ .helper { top: 6px; right: 12px; bottom: auto; flex-direction: column; }
-.app:is(.home-view, .theme-matematik) ~ .helper .helper-btn { width: 44px; height: 44px; border: 0; border-radius: 15px; box-shadow: 0 2px 6px #1d224229; }
-.app:is(.home-view, .theme-matematik) ~ .helper .helper-q { background: #91183f; top: -3px; right: -6px; width: 19px; height: 19px; }
-.app:is(.home-view, .theme-matematik) ~ .helper .helper-bubble { white-space: pre-line; border-radius: 18px 6px 18px 18px; max-height: calc(100vh - 78px); overflow: auto; }
+/* Нүүр, Элементийн хот, математикийн хичээлд зөвлөгөөний товчийг дээд мөрөнд багтаана. */
+.app:is(.home-view, .theme-matematik, .city-lesson) .topbar { padding: 6px 68px 6px 12px; }
+.app:is(.home-view, .theme-matematik, .city-lesson) .brand,
+.app:is(.home-view, .theme-matematik, .city-lesson) .top-actions .btn { min-width: 44px; min-height: 44px; }
+.app:is(.home-view, .theme-matematik, .city-lesson) .star-count { color: #855300; }
+.app:is(.home-view, .theme-matematik, .city-lesson) ~ .helper { top: 6px; right: 12px; bottom: auto; flex-direction: column; }
+.app:is(.home-view, .theme-matematik, .city-lesson) ~ .helper .helper-btn { width: 44px; height: 44px; border: 0; border-radius: 15px; box-shadow: 0 2px 6px #1d224229; }
+.app:is(.home-view, .theme-matematik, .city-lesson) ~ .helper .helper-q { background: #91183f; top: -3px; right: -6px; width: 19px; height: 19px; }
+.app:is(.home-view, .theme-matematik, .city-lesson) ~ .helper .helper-bubble { white-space: pre-line; border-radius: 18px 6px 18px 18px; max-height: calc(100vh - 78px); overflow: auto; }
 .theme-matematik .aav-name, .app.theme-matematik ~ .helper b { color: #983c09; }
 .app.theme-matematik { --ok: #11673f; --bad: #ae2632; }
 .theme-matematik .gain, .theme-matematik .tab-st { color: #925400; }
 .theme-matematik .links a { display: inline-flex; align-items: center; min-height: 44px; }
 .theme-matematik .l-crumbs a { padding-block: 11px; margin-block: -11px; }
-.theme-matematik .btn[hidden], .theme-matematik .nav-short { display: none; }
-.theme-matematik .chip-btn, .theme-matematik .btn.sm, .theme-matematik .link-btn { min-height: 44px; }
-.theme-matematik .l-nav { padding-block: 6px; }
+.theme-matematik .btn[hidden], :is(.theme-matematik,.city-lesson) .nav-short { display: none; }
+:is(.theme-matematik,.city-lesson) .chip-btn, .theme-matematik .btn.sm, .theme-matematik .link-btn { min-height: 44px; }
+:is(.theme-matematik,.city-lesson) .l-nav { padding-block: 6px; }
 .theme-matematik .star-help { font-size: .94rem; opacity: 1; }
 .theme-matematik :is(.stage-wrap, .stage, .stage canvas, .lab-panel button) { scroll-margin-top: 122px; }
 .subject.theme-matematik, .theme-matematik .subject-head, .theme-matematik .chapter, .theme-matematik .lesson-card { scroll-margin-top: 68px; }
@@ -451,31 +453,31 @@ p { margin: 0 0 .6em; }
 .theme-matematik .lesson-card .stars .off { color: #94877b; }
 .theme-matematik .lesson-card .stars { color: #a76100; }
 @media (max-width: 800px) {
-  .app:is(.home-view, .theme-matematik) .wide-only { display: none; }
-  .theme-matematik .nav-long { display: none; }
-  .theme-matematik .nav-short { display: inline; }
-  .theme-matematik .l-nav { gap: 4px; padding-inline: 6px; }
-  .theme-matematik .chip-btn { flex: 1 0 auto; padding: 4px; min-width: 44px; font-size: .9rem; border-radius: 12px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .wide-only { display: none; }
+  :is(.theme-matematik,.city-lesson) .nav-long { display: none; }
+  :is(.theme-matematik,.city-lesson) .nav-short { display: inline; }
+  :is(.theme-matematik,.city-lesson) .l-nav { gap: 4px; padding-inline: 6px; }
+  :is(.theme-matematik,.city-lesson) .chip-btn { flex: 1 0 auto; padding: 4px; min-width: 44px; font-size: .9rem; border-radius: 12px; }
 }
 @media (max-width: 560px) {
-  .app:is(.home-view, .theme-matematik) .brand-t { display: none; }
-  .app:is(.home-view, .theme-matematik) .topbar { gap: 4px; padding-inline: 8px 64px; }
-  .app:is(.home-view, .theme-matematik) .star-count { margin-left: 0; padding-inline: 4px; }
-  .app:is(.home-view, .theme-matematik) .top-actions { gap: 4px; }
-  .app:is(.home-view, .theme-matematik) .top-actions .btn { width: 44px; padding: 4px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .brand-t { display: none; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .topbar { gap: 4px; padding-inline: 8px 64px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .star-count { margin-left: 0; padding-inline: 4px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .top-actions { gap: 4px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .top-actions .btn { width: 44px; padding: 4px; }
   .theme-matematik .head-aav .aav-img, .theme-matematik .lab-aav .aav-img { width: 60px; height: 60px; border-radius: 16px; }
   .theme-matematik .l-meta { gap: 6px; }
-  .theme-matematik .chip-btn { padding-inline: 2px; font-size: .85rem; }
+  :is(.theme-matematik,.city-lesson) .chip-btn { padding-inline: 2px; font-size: .85rem; }
   .theme-matematik .ans { flex-basis: 96px; padding-inline: 8px; }
   .theme-matematik .ans-row .btn { padding-inline: 11px; min-width: 44px; }
 }
 @media (max-width: 359px) {
-  .app:is(.home-view, .theme-matematik) .topbar { gap: 2px; padding-inline: 4px 58px; }
-  .app:is(.home-view, .theme-matematik) .star-count { padding-inline: 2px; font-size: .8rem; }
-  .app:is(.home-view, .theme-matematik) .top-actions { gap: 2px; }
-  .app:is(.home-view, .theme-matematik) .top-actions .btn { width: 40px; min-width: 40px; }
-  .theme-matematik .l-nav { gap: 2px; padding-inline: 3px; }
-  .theme-matematik .chip-btn { font-size: .8rem; padding-inline: 1px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .topbar { gap: 2px; padding-inline: 4px 58px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .star-count { padding-inline: 2px; font-size: .8rem; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .top-actions { gap: 2px; }
+  .app:is(.home-view, .theme-matematik, .city-lesson) .top-actions .btn { width: 40px; min-width: 40px; }
+  :is(.theme-matematik,.city-lesson) .l-nav { gap: 2px; padding-inline: 3px; }
+  :is(.theme-matematik,.city-lesson) .chip-btn { font-size: .8rem; padding-inline: 1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -487,3 +489,49 @@ p { margin: 0 0 .6em; }
   .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
   .l-grid { display: block; }
 }
+
+/* Элементийн хот */
+.city-card img { object-position: 40% 40%; }
+.city-lesson button { min-width: 44px; min-height: 44px; }
+.city-lesson .btn[hidden] { display:none; }
+.city-lesson :is(.l-head h1,.lab,.lab-panel,.city-content,.choice,.bubble,.side-l) { overflow-wrap: anywhere; }
+.city-lesson .lab-panel { grid-template-columns: minmax(0,1fr); }
+.city-lesson .stage-wrap { width: 100%; min-height: 254px; aspect-ratio: 1.36; }
+.city-view .stage { top: 44px; }
+.city-view::before { content: ''; position: absolute; inset: 44px 0 auto; height: 18px; z-index: 1; background: linear-gradient(var(--stage),transparent); pointer-events: none; }
+.city-view canvas { cursor: pointer; }
+.city-view .stage-ui { inset: 0 0 auto; padding: 0 8px; align-items: center; color: white; font-size: .85rem; font-weight: 800; }
+.city-view .city-zoom { pointer-events: auto; color: white; background: #293964; padding: 4px 12px; min-height: 44px; }
+.city-view, .city-modes,.city-content button { scroll-margin-top: 126px; }
+.city-modes,.city-choices,.city-nav,.city-id,.city-progress,.city-stars,.city-content,.city-info,.city-result:not(:empty) { display: grid; gap: 8px; }
+.city-modes { grid-template-columns: .8fr 1fr 1.2fr; gap: 4px; padding: 4px; background: var(--tint); border-radius: 16px; }
+.city-modes .btn { background: transparent; padding: 4px 1px; font-size: .86rem; color: #443490; }
+.city-modes .btn[aria-pressed=true] { background: #5736d6; color: white; }
+.city-nav { grid-template-columns: 48px minmax(0,1fr) 48px; }
+.city-nav .btn { padding: 4px; }
+.city-nav .primary:disabled { opacity: 1; background: var(--tint); color: #49388d; }
+.city-content { touch-action: pan-y; padding-top: 4px; }
+.city-info { padding: 12px; background: var(--tint); border-radius: 16px; gap: 4px; }
+.city-info p { margin: 0; font-size: .94rem; }
+.city-id { grid-template-columns: auto 1fr auto; align-items: center; line-height: 1.22; }
+.city-id b { display: grid; place-items: center; font-size: 1.85rem; width: 58px; height: 58px; border-radius: 12px; box-shadow: inset 0 -4px #1d224226; }
+.city-id span { font-size: 1.8rem; }
+.city-id small { display: block; margin-top: 3px; }
+.city-progress { font-size: .88rem; color: var(--muted); }
+.city-stars { grid-template-columns: repeat(4,minmax(0,1fr)); text-align: center; gap: 4px; font-weight: 800; }
+.city-stars span { border-radius: 10px; background: #eeedf5; padding: 4px 0; }
+.city-stars .won { color: #784500; background: #ffe7a1; }
+.city-choices { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.city-choice { padding: 7px 3px; background: white; border: 2px solid #ded7fc; color: var(--ink); }
+.city-choice:disabled { opacity: 1; }
+.city-choice.ok { background: #d3f7e9; color: #075839; border-color: #178a54; }
+.city-choice.bad { background: #fde7e7; color: #96222c; border-color: #cf3a42; }
+@media(min-width:760px) { .city-lesson .stage-wrap { aspect-ratio: 1.54; } }
+
+.city-jump { width: 100%; min-width: 0; min-height: 46px; border: 2px solid #ded7fc; border-radius: 12px; background: white; color: var(--ink); font: inherit; padding: 4px 10px; }
+.city-content { grid-template-columns: minmax(0,1fr); }
+.city-lesson .l-head { background: linear-gradient(125deg,#5633c9,#314aaa 60%,#106782); }
+.city-lesson .l-nav { flex-wrap: wrap; overflow: visible; }
+.city-lesson .stage:focus-visible { outline-offset: -4px; outline-color: #ffdc68; }
+.city-lesson .lab-panel button:focus-visible { outline-color: #4830b5; }
+@media(prefers-reduced-motion:reduce) { .city-card:hover,.city-card:active { transform: none; } }

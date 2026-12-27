@@ -1,6 +1,7 @@
 // Аавын 3D лаб — 6-р ангийн физик, биологи, хими, математикийн хичээл.
 // Ахиц зөвхөн энэ төхөөрөмжид (localStorage); утас ↔ компьютер хооронд холбоосоор шилжинэ.
 import { SUBJECTS, CATALOG, findLesson } from './lessons/catalog.js';
+import { elements, city, stats, saveCity } from './lessons/elementuud.js';
 import { parts } from './lessons/fractions.js';
 import { sfx, scraper, setSfx, setMusic, setTrack, prefs } from './sound.js';
 import { filmsFor } from './films.js';
@@ -167,7 +168,7 @@ function toast(t) {
 }
 
 /* ── утас ↔ компьютер ── */
-const encode = () => btoa(JSON.stringify(state)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const encode = () => btoa(JSON.stringify({ ...state, city })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function decode(code) {
   const s = String(code).trim().replace(/^.*#ahits=/, '').replace(/-/g, '+').replace(/_/g, '/');
   const obj = JSON.parse(atob(s + '==='.slice((s.length + 3) % 4)));
@@ -175,6 +176,7 @@ function decode(code) {
   return obj;
 }
 function merge(from) {
+  if (from.city) saveCity(from.city);
   for (const [id, x] of Object.entries(from.lessons || {})) {
     if (!findLesson(id) || !x || typeof x !== 'object') continue;
     const r = rec(id);
@@ -222,7 +224,7 @@ function importFromLink(code) {
   }, 0);
   const dlg = el('dialog', { class: 'dlg' },
     el('h2', null, '⇄ Ахиц нэгтгэх үү?'),
-    el('p', null, `Энэ холбоосонд ${n} од бүхий ахиц байна. Энэ төхөөрөмжийн ахицтай нэгтгэх үү? (Аль аль талын хамгийн сайн дүн үлдэнэ.)`),
+    el('p', null, `Энэ холбоосонд ${n} од бүхий ахиц байна. Энэ төхөөрөмжийн ахицтай нэгтгэх үү? (Хамгийн сайн дүн үлдэнэ. Хотын давталтыг сүүлийн хариултаар товлоно.)`),
     el('div', { class: 'row' },
       el('button', { class: 'btn primary', type: 'button', onclick: () => { merge(data); dlg.close(); toast('✓ Ахиц нэгтгэгдлээ.'); } }, 'Нэгтгэх'),
       el('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Үгүй')));
@@ -260,6 +262,16 @@ function setScreen(title) {
 /* ── нүүр ── */
 let homeAt = null;   // хичээлээс буцахад дарсан картыг нь дэлгэцийн яг байсан байранд нь аваачна
 document.addEventListener('click', e => { const a = app.classList.contains('home-view') && e.target.closest('a[href^="#/"]'); if (a) homeAt = { card: a.classList.contains('lesson-card') && a.getAttribute('href'), top: a.getBoundingClientRect().top, y: window.scrollY }; }, true);
+function cityCard() {
+  const {lit, due} = stats();
+  return el('a', { class: 'atlas-card city-card', href: '#/h-9-1' },
+    el('img', { src: 'assets/hot.webp', alt: '', width: '860', height: '458', loading: 'lazy', decoding: 'async' }),
+    el('span', { class: 'at-body' }, el('span', { class: 'at-tag' }, 'Шинэ'), el('span', { class: 'at-title' }, 'Элементийн хот'),
+      el('span', { class: 'at-sub' }, `Гэрэлтсэн байшин ${lit}/118`),
+      el('span', { class: 'at-sub' }, `Өнөөдөр давтах: ${due.length}`),
+      el('span', { class: 'at-go' }, 'Хот руу нисэх')));
+}
+const pageSuffix = l => l.page == null ? '' : ' · х. ' + l.page;
 function renderHome() {
   const from = app.classList.contains('has-side');
   setScreen(); setTrack('lab'); tipsNow = GEN_TIPS;
@@ -286,13 +298,14 @@ function renderHome() {
       topicImg(today.id, 'today-img'),
       el('span', { class: 'today-tag' }, 'Өнөөдөр'),
       el('span', { class: 'today-title' }, today.title),
-      el('span', { class: 'today-sub' }, `${today.subjectName} · ${today.chapter.split('.')[0]} · х. ${today.page}`),
+      el('span', { class: 'today-sub' }, `${today.subjectName} · ${today.chapter.split('.')[0]}${pageSuffix(today)}`),
       starRow(starsOf(today.id)), el('span', { class: 'today-go' }, 'Эхлэх →')) : null,
-    el('a', { class: 'atlas-card', href: 'bie.html' },
+    el('div', { class: 'feature-row' }, el('a', { class: 'atlas-card', href: 'bie.html' },
       el('img', { src: 'bie/card.webp', alt: '', width: '1200', height: '560', loading: 'lazy', decoding: 'async' }),
       el('span', { class: 'at-body' }, el('span', { class: 'at-tag' }, 'Шинэ'), el('span', { class: 'at-title' }, 'Хүний бие 3D'),
-        el('span', { class: 'at-sub' }, 'Яс, булчин, судас, мэдрэл, дотор эрхтэн. Дарж нэрийг нь мэдээд, «Хаана байна?» тоглоорой.'), el('span', { class: 'at-go' }, 'Биеийг нээх'))),
-    ...SUBJECTS.map(subjectBlock),
+        el('span', { class: 'at-sub at-long' }, 'Яс, булчин, судас, мэдрэл, дотор эрхтэн. Дарж нэрийг нь мэдээд, «Хаана байна?» тоглоом тоглоорой.'),
+        el('span', { class: 'at-sub at-short' }, 'Яс, булчин, судас, мэдрэл, дотор эрхтэн'), el('span', { class: 'at-go' }, 'Биеийг нээх'))),
+    cityCard()), ...SUBJECTS.map(subjectBlock),
     el('p', { class: 'foot muted' }, 'Сэдвүүд 6-р ангийн сурах бичгийн гарчгаар. Тайлбар, бодлогыг тусгайлан зохиосон.')));
   const card = from && homeAt && homeAt.card && app.querySelector(`.lesson-card[href="${homeAt.card}"]`);
   if (from) window.scrollTo(0, card ? window.scrollY + card.getBoundingClientRect().top - homeAt.top : homeAt ? homeAt.y : 0);
@@ -318,12 +331,15 @@ function findLessons(text) {
 let lastFind = '';
 function finder(today) {
   const go = l => el('a', { class: `find-card ${l.theme}`, href: `#/${l.id}` }, el('span', { class: 'fc-dot', 'aria-hidden': 'true' }, SUBJECTS.find(s => s.id === l.subject).icon),
-    el('span', { class: 'fc-t' }, el('b', null, l.title), el('small', null, `${l.subjectName} · х. ${l.page} · ${starsOf(l.id)}★`)));
+    el('span', { class: 'fc-t' }, el('b', null, l.title), el('small', null, `${l.subjectName}${pageSuffix(l)} · ${starsOf(l.id)}★`)));
   const out = el('div', { class: 'find-out', role: 'status' });
   const show = v => {
     lastFind = v; const r = findLessons(v);
     const body = bodyFor(v), atlas = body && el('a', { class: 'find-card find-atlas', href: `bie.html#${body}` }, el('span', { class: 'fc-dot', 'aria-hidden': 'true' }, '🫀'), el('span', { class: 'fc-t' }, el('b', null, 'Хүний бие 3D'), el('small', null, '3D атлас · эргүүлж, дарж үзэх')));
-    fill(out, ...r.map(go), atlas, v.trim() && !r.length && !atlas ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
+    const q = plain(v), element = elements.find(x => plain(x.n) === q || x.s.toLowerCase() === q);
+    const hit = element && el('a', { class: 'find-card theme-himi find-city', href: '#/h-9-1/' + element.z },
+      el('span', { class: 'fc-dot' }, element.s), el('span', { class: 'fc-t' }, el('b', null, 'Элементийн хот'), el('small', null, element.n)));
+    fill(out, hit, ...r.filter(l => !hit || l.id !== 'h-9-1').map(go), atlas, v.trim() && !r.length && !atlas && !hit ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
   };
   const input = el('input', { class: 'find-in', type: 'search', placeholder: 'Хайх: загас, х. 84', 'aria-label': 'Сэдэв хайх', autocomplete: 'off', enterkeyhint: 'search', maxlength: '40' });
   input.value = lastFind; input.addEventListener('input', () => show(input.value));
@@ -381,7 +397,7 @@ function lessonCard(l) {
   return el('a', { class: 'lesson-card' + (l.ready ? '' : ' soon'), href: `#/${l.id}` },
     topicImg(l.id, 'lc-img'),
     el('span', { class: 'lc-body' },
-      el('span', { class: 'lc-top' }, el('span', { class: 'lc-page' }, `х. ${l.page}`), l.ready ? starRow(starsOf(l.id)) : el('span', { class: 'chip' }, 'Удахгүй')),
+      el('span', { class: 'lc-top' }, l.page != null && el('span', { class: 'lc-page' }, `х. ${l.page}`), l.ready ? starRow(starsOf(l.id)) : el('span', { class: 'chip' }, 'Удахгүй')),
       el('span', { class: 'lc-title' }, l.title),
       el('span', { class: 'lc-idea' }, l.idea)));
 }
@@ -399,33 +415,35 @@ function sidebar(meta) {
 }
 
 /* ── хичээл ── */
-async function renderLesson(id) {
+async function renderLesson(id, z) {
+  const routeHash = location.hash;
   const meta = findLesson(id);
   if (!meta) { renderHome(); return; }
   setScreen(meta.title); setTrack(meta.subject); tipsNow = GEN_TIPS;
-  app.className = `app has-side ${meta.theme}`;
+  app.className = `app has-side ${meta.theme}${id === 'h-9-1' ? ' city-lesson' : ''}`;
   if (!meta.ready) { app.replaceChildren(topbar(), sidebar(meta), soonView(meta)); window.scrollTo(0, 0); return; }
   app.replaceChildren(topbar(), sidebar(meta), el('main', { class: 'lesson-main' }, el('p', { class: 'boot' }, 'Хичээл ачаалж байна…')));
   let L;
   try { L = (await import(`./lessons/${id}.js`)).default; }
   catch (e) {
-    if (location.hash !== `#/${id}`) return;
+    if (location.hash !== routeHash) return;
     console.error(e);
     app.querySelector('.lesson-main').replaceChildren(el('p', { class: 'boot' }, 'Хичээл ачаалахад алдаа гарлаа. Хуудсаа дахин ачаална уу.'));
     return;
   }
-  if (location.hash !== `#/${id}`) return;   // хэрэглэгч өөр тийш шилжсэн
+  if (location.hash !== routeHash) return;   // хэрэглэгч өөр тийш шилжсэн
   rec(id); mark(id);
   const math = meta.subject === 'matematik';
   tipsNow = [...L.concepts.map(c => `**${c.title}**\n${c.text}`), ...GEN_TIPS];
   if (math) tipsNow = [L.lab.hint, ...tipsNow.filter(t => !t.startsWith('3D лабораторид'))];
-  const main = el('main', { class: 'lesson-main' }, lessonHead(meta, L), lessonNav(math),
+  const main = el('main', { class: 'lesson-main' }, lessonHead(meta, L), lessonNav(math || id === 'h-9-1'),
     el('div', { class: 'l-grid' }, labSection(L), ideasSection(L), examplesSection(L), practiceSection(L), quizSection(L), mistakesSection(L), summarySection(L)));
   app.replaceChildren(topbar(), sidebar(meta), main);
   const sideStars = app.querySelector('.side-l.on .side-st');
   refreshers.push(() => { sideStars.textContent = `${starsOf(id)}★`; });
   window.scrollTo(0, 0);
-  mountLab(L);
+  mountLab(L, z);
+  if (z) document.querySelector('.city-modes')?.scrollIntoView({block: 'start'});
 }
 function soonView(meta) {
   const ready = CATALOG.filter(l => l.ready);
@@ -434,7 +452,7 @@ function soonView(meta) {
       topicImg(meta.id, 'head-img'),
       el('div', { class: 'l-crumbs' }, el('a', { href: '#/' }, '‹ Бүх сэдэв'), el('span', null, `${meta.subjectName} · ${meta.chapter.split('.')[0]}`)),
       el('h1', null, meta.title),
-      el('p', { class: 'l-page' }, `Сурах бичиг, х. ${meta.page}`)),
+      meta.page != null && el('p', { class: 'l-page' }, `Сурах бичиг, х. ${meta.page}`)),
     el('section', { class: 'card' },
       aav('think', `Залуу минь, энэ хичээлийг удахгүй нэмнэ. Төлөвлөж буй 3D лаборатори: **${meta.idea.replace(/\.$/, '')}**.`),
       el('p', { class: 'muted' }, 'Одоо бэлэн хичээл:'),
@@ -448,7 +466,7 @@ function lessonHead(meta, L) {
     topicImg(meta.id, 'head-img'),
     el('div', { class: 'l-crumbs' }, el('a', { href: '#/' }, '‹ Бүх сэдэв'), el('span', null, `${meta.subjectName} · ${L.chapter.split('.')[0]}`)),
     el('h1', null, L.title),
-    el('div', { class: 'l-meta' }, stars, el('span', { class: 'l-page' }, `Сурах бичиг, х. ${meta.page}`)),
+    el('div', { class: 'l-meta' }, stars, meta.page != null && el('span', { class: 'l-page' }, `Сурах бичиг, х. ${meta.page}`)),
     el('div', { class: 'l-head-row' },
       el('div', { class: 'goals' }, el('p', { class: 'goals-t' }, 'Энэ хичээлээр сурах зүйл:'), el('ol', null, ...L.goals.map(g => el('li', null, g)))),
       aav('hello', L.intro, 'head-aav')),
@@ -456,12 +474,12 @@ function lessonHead(meta, L) {
       ? `5 од цуглуулаарай! Лабораторийн даалгавраа дуусгаад 1 од авна. Түвшин бүрд ${NEED} бодлого зөв бодоод нийт 3 од аваарай. Тестийн 5 асуултаас дор хаяж 4-т зөв хариулбал бас 1 од авна.`
       : 'Од: 3D лаборатори · Амархан · Дунд · Хүнд · Тест (5-аас 4+)'));
 }
-function lessonNav(math) {
+function lessonNav(compact) {
   const short = ['Лаб', 'Онол', 'Жишээ', 'Бодъё', 'Тест', 'Тойм'];
   const items = [['sec-lab', '🧪 3D лаборатори'], ['sec-ideas', '💡 Ойлголт'], ['sec-ex', '📝 Жишээ'], ['sec-practice', '✏️ Өөрөө бод'], ['sec-quiz', '✅ Тест'], ['sec-sum', '📋 Тойм']];
   return el('nav', { class: 'l-nav', 'aria-label': 'Хичээлийн хэсгүүд' },
     ...items.map(([id, t], i) => el('button', { class: 'chip-btn', type: 'button', onclick: () => scrollTo(document.getElementById(id)) },
-      math ? [el('span', { class: 'nav-long' }, t), el('span', { class: 'nav-short' }, short[i])] : t)));
+      compact ? [el('span', { class: 'nav-long' }, t), el('span', { class: 'nav-short' }, short[i])] : t)));
 }
 
 function labSection(L) {
@@ -472,7 +490,7 @@ function labSection(L) {
     el('div', { class: 'stage-wrap' }, el('div', { class: 'stage', role: 'img', 'aria-label': L.lab.alt }), el('div', { class: 'stage-ui', 'aria-live': 'polite' })),
     el('div', { class: 'lab-panel' }));
 }
-function mountLab(L) {
+function mountLab(L, z) {
   const sec = document.getElementById('sec-lab');
   if (!sec) return;
   const stage = sec.querySelector('.stage'), overlay = sec.querySelector('.stage-ui'), panel = sec.querySelector('.lab-panel');
@@ -485,7 +503,7 @@ function mountLab(L) {
     sfx.star();
     confetti();
   };
-  try { disposeLab = L.lab.mount({ lessonId: L.id, stage, overlay, panel, completeLab, fmt, R, sfx, scraper }); }
+  try { disposeLab = L.lab.mount({ lessonId: L.id, z, stage, overlay, panel, completeLab, fmt, R, sfx, scraper }); }
   catch (e) {
     console.error(e);
     stage.removeAttribute('role');
@@ -836,6 +854,8 @@ function route() {
   const hsh = location.hash;
   if (hsh.startsWith('#ahits=')) { importFromLink(hsh.slice(7)); return; }
   if (hsh === '#/ehtseg-eh') { renderParent(); return; }
+  const hit = hsh.match(/^#\/h-9-1\/(\d{1,3})$/);
+  if (hit && elements[+hit[1] - 1]) { renderLesson('h-9-1', +hit[1]); return; }
   const m = hsh.match(/^#\/([fbhm]-\d-\d+)$/);
   if (m) { renderLesson(m[1]); return; }
   renderHome();

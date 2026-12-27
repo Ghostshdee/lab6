@@ -317,12 +317,14 @@ const plain = t => t.toLowerCase().replace(/ө/g, 'о').replace(/ү/g, 'у').rep
 const BODY = [['bone', /(^|\s)(яс|араг|нугалам|хавирга)/], ['muscle', /булчин/], ['heart', /зүрх/], ['blood', /судас|артери/], ['nerve', /тархи|мэдрэл/], ['lung', /уушги|амьсгал/], ['gut', /ходоод|гэдэс|элэг/], ['kidney', /бөөр|дэлүү/], ['skin', /арьс|хүний бие|эрхтэн|анатоми/]];
 const bodyFor = t => (BODY.find(([, re]) => re.test(t.toLowerCase())) || [])[0];
 const FIND = CATALOG.filter(l => l.ready).map(l => ({ l, t: plain(l.title), all: plain(`${l.title} ${l.idea} ${l.chapter} ${l.subjectName}`) }));
+// Номын хаана хүртэл хичээл бэлэн вэ: байгалийн ухаан бүтэн (128), математик сүүлийн сэдэв + түүний 3 хуудас
+const MATH_END = Math.max(...FIND.filter(f => f.l.subject === 'matematik' && f.l.page).map(f => f.l.page)) + 3;
 function findLessons(text) {
   const q = plain(text);
   if (!q) return [];
   if (/^(х |хуудас )?\d+$/.test(q)) {   // хоёр сурах бичиг: байгалийн ухаан, математик тус тусдаа дугаартай
     const n = Number(q.match(/\d+/)[0]), book = m => FIND.map(f => f.l).filter(l => (l.subject === 'matematik') === m && l.page <= n).sort((a, b) => b.page - a.page)[0];
-    return n > 128 ? [] : [book(false), n <= 109 ? book(true) : null].filter(Boolean);
+    return [n <= 128 ? book(false) : null, n <= MATH_END ? book(true) : null].filter(Boolean);
   }
   const by = (w, start) => FIND.map(f => ({ l: f.l, s: f.t.startsWith(w) ? 3 : ` ${f.t}`.includes(start + w) ? 2 : ` ${f.all}`.includes(start + w) ? 1 : 0 })).filter(x => x.s).sort((a, b) => b.s - a.s).map(x => x.l);
   for (let w = q; w.length; w = w.length > 4 ? w.slice(0, -1) : '') { const r = by(w, w === q ? '' : ' '); if (r.length) return r.slice(0, 6); }   // нөхцөл залгасан үгийг богиносгож үзнэ

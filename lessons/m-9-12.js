@@ -115,7 +115,7 @@ const mount=station(rounds,0x577a86,({deck,key,row,say,play,label,result,cursor,
    play(.56,t=>{p.scale.setScalar(1/(1+5*t));},()=>{floor++;lift();});
   },'answer'));
   row.replaceChildren(...choices);
-  marker.textContent=['1 / 5','Шоргоолж · 6 мм','1 см = 10 мм','1 дм = 10 см','1 м = 10 дм'][floor];
+  marker.textContent=['1-р давхар','Шоргоолж · 6 мм','1 см = 10 мм','1 дм = 10 см','1 м = 10 дм'][floor];
   play(.48,t=>{p.scale.setScalar(1/(1+2*(1-t)));});
  }
  function stretch(v){
@@ -137,7 +137,7 @@ const mount=station(rounds,0x577a86,({deck,key,row,say,play,label,result,cursor,
  function check(){
   const goal=i===1?200:4;
   if(n!==goal)return result(false,i===1?'Нэг метрт хэдэн сантиметр байдгийг санаарай.':i===2?'Хүнд таваг доошилно. Хоёр таваг ижил өндөрт очих ёстой.':'Усны түвшин дээд зурааст хүрээгүй байна.');
-  result(true,['','2 м = 20 дм = 200 см.','4 × 250 г = 1000 г = 1 кг. Тавагнууд тэнцлээ.','4 аяга ус орлоо. 4 × 250 мл = 1000 мл = 1 л.'][i]);
+  result(true,['','2 м = 20 дм = 200 см.','4 × 250 г = 1000 г = 1 кг. Хоёр таваг тэнцлээ.','4 аяга ус орлоо. 4 × 250 мл = 1000 мл = 1 л.'][i]);
  }
  return {
   start(r){

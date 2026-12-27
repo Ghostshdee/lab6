@@ -128,8 +128,11 @@ export function station(rounds,tone,build){
    });
   }
   function pad(keys,actions){
-   row.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
-   actions.forEach(e=>e.style.gridColumn='span '+(4/actions.length));
+   // Дээд, доод эгнээ хоёулаа бүтэн өргөнийг дүүргэнэ.
+   const a=keys.length,b=actions.length,n=a%b?a*b:a;
+   row.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
+   keys.forEach(e=>e.style.gridColumn='span '+n/a);
+   actions.forEach(e=>e.style.gridColumn='span '+n/b);
    row.replaceChildren(...keys,...actions);
   }
   fit();

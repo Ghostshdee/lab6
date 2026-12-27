@@ -50,10 +50,10 @@ const mount=station(rounds,0x263c5c,({deck,row,grid,feedback,key,cursor,say,play
     wheel.rotation.set(0,0,Math.PI);say('O · 180°');
     result(true,'Диагоналиудын огтлолцлыг тойрон хагас эргэхэд эсрэг оройнууд байраа солилоо.');
    };
-   ask.textContent='Дээд хоёр товчоор үйлдэл бүрийг туршаарай. Аль үйлдлээр дүрс шар мөртэйгөө давхцав?';
+   ask.textContent='Дээд хоёр товчоор туршаад, доод хоёр товчоор хариулаарай. Аль үйлдлээр дүрс шар мөртэйгөө давхцав?';
    say('Төв O(0,0) · Тэнхлэг Oy');
    row.style.gridTemplateColumns='1fr 1fr';
-   row.replaceChildren(key('Oy тэнхлэгээр хөмрөх',()=>compare('y'),'compare'),key('O цэгийг тойрох',()=>compare('z'),'compare'),
+   row.replaceChildren(key('Oy тэнхлэгээр хөмрөх',()=>compare('y'),'compare'),key('O цэгийг тойруулах',()=>compare('z'),'compare'),
     key('Хөмрөхөд',()=>answer('y'),'answer'),key('Эргэхэд',()=>answer('z'),'answer'));return;
   }
   const ok=i?x===3&&y===-2:x===4;
@@ -98,11 +98,11 @@ const mount=station(rounds,0x263c5c,({deck,row,grid,feedback,key,cursor,say,play
    bar(deck,ring,point(3.72),point(j%6?3.86:4.04),.06,.06);
   }
   model(i===1?tri:letters[which]);rotate(0);
-  row.replaceChildren(key('−15°',()=>rotate(angle-15),'turn'),key('+15°',()=>rotate(angle+15),'turn'),
+  pad([key('−15°',()=>rotate(angle-15),'turn'),key('+15°',()=>rotate(angle+15),'turn'),
    key('Хагас эргүүл',()=>{
     const from=angle;
     play(.87,t=>{wheel.rotation.z=rad(from+(180-from)*t);cursor();},()=>rotate(180));
-   },'spin'),...(i===1?[key('Шалгах',judge,'math-check')]:[true,false].map(v=>key(v?'Тийм':'Үгүй',()=>judge(v),'answer'))));
+   },'spin')],i===1?[key('Шалгах',judge,'math-check')]:[true,false].map(v=>key(v?'Тийм':'Үгүй',()=>judge(v),'answer')));
  }
  return {
   start(r){

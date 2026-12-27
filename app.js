@@ -627,7 +627,7 @@ function signButton(L, input) {
 }
 // Аравтын бутархайн сүүлийн цифр тоонд хөрвүүлэхэд алдагдахаас сэргийлнэ.
 function answerMatches(id, v, p) {
-  if (/^m-[23456]-/.test(id) && p.tol == null) {
+  if (/^m-[234569]-/.test(id) && p.tol == null) {
     const [whole, fraction = ''] = v.replace(',', '.').split('.');
     const digits = fraction.replace(/0+$/, '');
     const normalized = whole.replace(/^(-?)0+(?=\d)/, '$1') + (digits ? '.' + digits : '');
@@ -711,6 +711,7 @@ function problemCard(L, it, level, onChange, onNext) {
         fb.replaceChildren(el('span', { class: 'no' }, tries === 1 ? '✗ Буруу байна.' : '✗ Дахиад нэг удаа!'));
         showHint(tries, false);
       }
+      if (p.diagnose) fb.append(el('div', null, p.diagnose(Number(v.replace(',', '.')))));
       onChange();
     }
   }

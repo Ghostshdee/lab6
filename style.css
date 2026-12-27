@@ -32,6 +32,11 @@
 .math-pattern .current { background: var(--accent); color: white; border-radius: 8px; }
 .math-tick { top: 69%; font-variant-numeric: tabular-nums; font-size: clamp(.8rem, 2.65vw, 1.2rem); letter-spacing: -.04em; }
 .math-log { bottom: 4%; background: #101931; border-radius: 12px; padding: 6px 2px; }
+.geo-grip { position: absolute; width: 44px; height: 44px; transform: translate(-50%,-50%); border: 2px solid #ffbd4588; border-radius: 50%; background: radial-gradient(transparent 30%,#ffbd4530); pointer-events: none; }
+.geo-label { position: absolute; transform: translate(-50%,-50%); background: #101931ed; color: white; border-radius: 8px; padding: 2px 4px; font: bold clamp(13px,1.6vw,18px)/1.2 system-ui; white-space: nowrap; }
+.geo-log { position: static; transform: none; width: 100%; }
+.geo-value { align-self: center; text-align: center; font-size: .9rem; }
+.theme-matematik .classify-row .geo-pick { font-size: .89rem; padding: 3px 0; overflow-wrap: anywhere; }
 .math-feedback { min-height: 1.5em; font-weight: 700; }
 .theme-matematik .math-check { padding-inline: 3px; }
 .math-next, .math-jump { grid-column: 1 / -1; }

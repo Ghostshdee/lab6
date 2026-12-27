@@ -84,7 +84,7 @@ function topicImg(id, cls) {
   const meta = findLesson(id);
   const subject = SUBJECTS.find(s => s.id === meta?.subject);
   const fallback = () => el('span', { class: cls + ' topic-symbol', 'aria-hidden': 'true' }, subject.icon);
-  if (subject?.hasArt === false) return fallback();
+  if (meta?.hasArt === false || subject?.hasArt === false) return fallback();
   const img = el('img', { class: cls, loading: cls === 'lc-img' ? 'lazy' : 'eager', src: `assets/topics/${id}.webp`, alt: '', decoding: 'async' });
   img.addEventListener('error', () => subject ? img.replaceWith(fallback()) : img.remove(), { once: true });
   return img;
@@ -322,7 +322,7 @@ function findLessons(text) {
   if (!q) return [];
   if (/^(х |хуудас )?\d+$/.test(q)) {   // хоёр сурах бичиг: байгалийн ухаан, математик тус тусдаа дугаартай
     const n = Number(q.match(/\d+/)[0]), book = m => FIND.map(f => f.l).filter(l => (l.subject === 'matematik') === m && l.page <= n).sort((a, b) => b.page - a.page)[0];
-    return n > 128 ? [] : [book(false), n <= 95 ? book(true) : null].filter(Boolean);
+    return n > 128 ? [] : [book(false), n <= 103 ? book(true) : null].filter(Boolean);
   }
   const by = (w, start) => FIND.map(f => ({ l: f.l, s: f.t.startsWith(w) ? 3 : ` ${f.t}`.includes(start + w) ? 2 : ` ${f.all}`.includes(start + w) ? 1 : 0 })).filter(x => x.s).sort((a, b) => b.s - a.s).map(x => x.l);
   for (let w = q; w.length; w = w.length > 4 ? w.slice(0, -1) : '') { const r = by(w, w === q ? '' : ' '); if (r.length) return r.slice(0, 6); }   // нөхцөл залгасан үгийг богиносгож үзнэ
@@ -387,7 +387,10 @@ function subjectBlock(s) {
   ], () => s.chapters.map((c, i) => {
     // Цөөн сэдэвтэй хичээлийн бүлгүүд шууд дэлгээтэй; математик шиг олон сэдэвтэйд сүүлд үзсэн бүлэг л дэлгээтэй.
     const def = all.length <= 12 || (!!last && c.lessons.includes(last)), n = c.lessons.reduce((a, l) => a + starsOf(l.id), 0);
-    return el('div', { class: 'chapter' }, ...fold(`${s.id}-${i + 1}`, def, 'h3', 'chapter-head', [el('span', { class: 'chapter-name' }, c.title), el('small', null, `${c.lessons.length} сэдэв${n ? ` · ${n}★` : ''}`)],
+    // Математикийн «Нэмэлт лаб» өмнө нь долоо дахь хэсэг байсан. Хадгалсан төлөвийг нь хэвээр үлдээнэ.
+    let key = `${s.id}-${i + 1}`;
+    if (s.id === 'matematik' && i >= 6) key = c.lessons[0].id === 'm-9-1' ? 'matematik-7' : 'matematik-' + c.lessons[0].id;
+    return el('div', { class: 'chapter' }, ...fold(key, def, 'h3', 'chapter-head', [el('span', { class: 'chapter-name' }, c.title), el('small', null, `${c.lessons.length} сэдэв${n ? ` · ${n}★` : ''}`)],
       () => [el('div', { class: 'lesson-grid' }, ...c.lessons.map(lessonCard))]).nodes);
   }));
   openSubject[s.id] = () => f.set(true);
@@ -627,7 +630,7 @@ function signButton(L, input) {
 }
 // Аравтын бутархайн сүүлийн цифр тоонд хөрвүүлэхэд алдагдахаас сэргийлнэ.
 function answerMatches(id, v, p) {
-  if (/^m-[234569]-/.test(id) && p.tol == null) {
+  if (/^m-[2345679]-/.test(id) && p.tol == null) {
     const [whole, fraction = ''] = v.replace(',', '.').split('.');
     const digits = fraction.replace(/0+$/, '');
     const normalized = whole.replace(/^(-?)0+(?=\d)/, '$1') + (digits ? '.' + digits : '');
@@ -857,7 +860,7 @@ function route() {
   if (hsh === '#/ehtseg-eh') { renderParent(); return; }
   const hit = hsh.match(/^#\/h-9-1\/(\d{1,3})$/);
   if (hit && elements[+hit[1] - 1]) { renderLesson('h-9-1', +hit[1]); return; }
-  const m = hsh.match(/^#\/([fbhm]-\d-\d+)$/);
+  const m = hsh.match(/^#\/([fbhm]-\d+-\d+)$/);
   if (m) { renderLesson(m[1]); return; }
   renderHome();
 }

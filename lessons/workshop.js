@@ -9,12 +9,12 @@ export function workshop(rounds,build) {
     S.controls.enabled=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Тайзны дээд хэсэг цэсний ард ороход алхмын дугаар асуулттайгаа үлдэнэ.
-    const withQuestion=/^m-[234567]-/.test(lessonId);
+    const withQuestion=/^m-(?!1-|9-1$)\d+-/.test(lessonId);   // «7 томьёо»-г эс тооцвол 2-р бүлгээс хойш бүгд
     const top=h('div',{class:withQuestion?'math-step small':'math-top'}), log=h('div',{class:'math-log','aria-live':'polite'});
     const ask=h('div',{class:'classify-q','aria-live':'polite','aria-atomic':'true'}), row=h('div',{class:'classify-row'});
     const feedback=h('div',{class:'math-feedback','aria-live':'polite'});
     if(!withQuestion) overlay.append(top);
-    if(lessonId.startsWith('m-7-')) {
+    if(/^m-([78]-|9-\d\d|1\d-)/.test(lessonId)) {   // 7-р бүлгээс хойш тэмдэглэл нь тайзны доорх самбарт
       log.className+=' geo-log';
       panel.append(log);
     } else overlay.append(log);

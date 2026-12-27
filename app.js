@@ -317,8 +317,8 @@ const plain = t => t.toLowerCase().replace(/ө/g, 'о').replace(/ү/g, 'у').rep
 const BODY = [['bone', /(^|\s)(яс|араг|нугалам|хавирга)/], ['muscle', /булчин/], ['heart', /зүрх/], ['blood', /судас|артери/], ['nerve', /тархи|мэдрэл/], ['lung', /уушги|амьсгал/], ['gut', /ходоод|гэдэс|элэг/], ['kidney', /бөөр|дэлүү/], ['skin', /арьс|хүний бие|эрхтэн|анатоми/]];
 const bodyFor = t => (BODY.find(([, re]) => re.test(t.toLowerCase())) || [])[0];
 const FIND = CATALOG.filter(l => l.ready).map(l => ({ l, t: plain(l.title), all: plain(`${l.title} ${l.idea} ${l.chapter} ${l.subjectName}`) }));
-// Номын хаана хүртэл хичээл бэлэн вэ: байгалийн ухаан бүтэн (128), математик сүүлийн сэдэв + түүний 3 хуудас
-const MATH_END = Math.max(...FIND.filter(f => f.l.subject === 'matematik' && f.l.page).map(f => f.l.page)) + 3;
+// Номын хаана хүртэл хичээл бэлэн вэ: байгалийн ухаан 128, математик 162 (сүүлийн сэдвийн endPage: «Давтах», «Өөрийгөө сориорой» орсон)
+const MATH_END = Math.max(...FIND.filter(f => f.l.subject === 'matematik' && f.l.page).map(f => f.l.endPage ?? f.l.page + 3));
 function findLessons(text) {
   const q = plain(text);
   if (!q) return [];

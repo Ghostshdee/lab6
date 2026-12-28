@@ -1,12 +1,14 @@
-﻿import {THREE as T,h,button,canvasTexture} from './kit.js';
+import {THREE as T,h,button,canvasTexture} from './kit.js';
 import {V,mesh,box,ball,cyl,tube,std,glow,glassy,put} from './parts.js';
 import {workshop} from './workshop.js';
 
 const num=n=>String(+n.toFixed(5)).replace('.',',');
-const names=['Гэрлээ асаа','Цуваа уу, зэрэгцээ юу?','Дамжуулах уу?','Аавын хэмжүүр'];
+const names=['Гэрлээ асаа','Цуваа юу, зэрэгцээ юү?','Дамжуулах уу?','Аавын хэмжүүр'];
 const shelf=['Зай','Утас','Унтраалга','Чийдэн'];
 const safety='Гэрийн розеткаар хэзээ ч туршилт хийхгүй. 220 вольт хүний аминд хүрнэ. Туршилтыг зөвхөн хурууны зайгаар (1,5 В), том хүнтэй хамт хий.';
 export const samples=['Төмөр хадаас','Зоос','Хөнгөн цагаан цаас','Харандааны бал','Давстай ус','Модон саваа','Хуванцар шугам','Баллуур','Шилэн бөмбөлөг','Хуурай даавуу'];
+// Дамжуулдаг, дамжуулдаггүйг холино: эхний тав нь бүгд дамжуулдаг бол таах утгагүй болно
+const order=[0,5,3,4,7,1,8,6,2,9];
 export const fits=(step,item,slot)=>item===[1,0][step]&&slot===step&&step<2;
 export function circuit(n,k,parallel=false,out=false,extra=0) {
  const u=n*1.5,r=parallel?10/(k-Number(out)):out?Infinity:k*10+extra;
@@ -55,7 +57,7 @@ export function paths(g,mask=0) {
  walks.forEach((w,i)=>w.forEach(j=>currents[j]+=drop*weight[i]));
  return currents.map(i=>i*i);
 }
-const presses=['Дарах шаардлагагүй','Зөвхөн 1','Зөвхөн 2','Хоёуланг нь'];
+const presses=['Дарах шаардлагагүй','Зөвхөн 1-р','Зөвхөн 2-р','Хоёуланг нь'];
 const indexes=(n,f=i=>i)=>Array.from({length:n},(_,i)=>f(i));
 function puzzle(R,type,variant){
  const count=type===1?variant+1:type===2?3:R.int(2,3);
@@ -78,7 +80,7 @@ function puzzle(R,type,variant){
  const answer=type===1?presses[mask]:list(live);
  const options=indexes(1<<count,m=>list(indexes(count).filter(i=>m&1<<i))).filter(x=>x!==answer);
  const choices=type===1?presses.slice():[answer,...indexes(3,()=>options.splice(R.int(0,options.length-1),1)[0])];
- const q=['Аль чийдэн асах вэ?',letters[target]+' чийдэнг асаахад аль унтраалгыг дарах хэрэгтэй вэ? Хамгийн цөөн дарах хувилбарыг олоорой.','Аль чийдэн хамгийн тод асах вэ? Ижил тод бол бүгдийг нь багтаасан хариуг сонгоорой.'][type];
+ const q=['Аль чийдэн асах вэ?',letters[target]+' чийдэнг асаахын тулд аль унтраалгыг дарах вэ? Хамгийн цөөн удаа дарах хувилбарыг олоорой.','Аль чийдэн хамгийн тод асах вэ? Хэд хэдэн чийдэн адил тод асвал бүгдийг нь багтаасан хариуг сонгоорой.'][type];
  const why=type===1?'Унтраалгыг дарахад нээлттэй бол хаагдана, хаалттай бол нээгдэнэ. '+letters[target]+' чийдэнгээр дайрах замыг дагаарай.':
  type===2?(mixed?'Салаалахын өмнөх чийдэнгээр салаануудын нийлбэр гүйдэл гүйнэ.':'Нэг салаанд цуваа чийдэн цөөн байх тусам тус бүр нь тод асна.'):'Зайны хоёр туйлыг холбосон бүтэн зам дээрх чийдэн асна.';
  return {type:'choice',q:'Хэлхээний оньсого · '+q,choices,answer,g,target,diagram:()=>diagram(g,type,target,answer),
@@ -119,11 +121,11 @@ function diagram(g,type,target,answer){
     line(a,y,x-17,y,c);line(x-17,y,x+17,y-(on?0:20),color);
     for(const u of [x-17,x+17])svg+='<circle cx="'+u+'" cy="'+y+'" r="5" fill="'+color+'"/>';
     tag(x,y+38,k+1,color);a=x+17;
-    desc.push((k+1)+(on?' хаалттай':' нээлттэй'));
+    desc.push((k+1)+'-р унтраалга '+(on?'хаалттай':'нээлттэй'));
    });
    line(a,y,322,y,c);
    ids.forEach((l,i)=>bulb(start+d*(i+sw.length+.5),y,l));
-   alt.push([...desc,list(ids)].join(', '));
+   alt.push([...desc,'чийдэн '+list(ids)].join(', '));
   });
   line(18,end,160,end);line(180,end,322,end);line(160,end-10,160,end+10);line(180,end-19,180,end+19);
   tag(142,end+22,'−');tag(198,end+22,'+');
@@ -131,8 +133,8 @@ function diagram(g,type,target,answer){
   if(show){
    const live=p.flatMap((x,i)=>x?[i]:[]);
    const state=live.length?'Ассан чийдэн — '+list(live)+'.':'Бүх зам тасарсан.';
-   const why=type===1?(p[target]?v===answer?'Чийдэнгээр дайрсан зам бүтэн байна.':'Зам бүтэн ч илүү товч даржээ.':'Улаанаар тэмдэглэсэн завсрыг олоорой.'):
-    type===2?'Чадал нь их байх тусам тод асна. '+p.map((x,i)=>letters[i]+' '+num(x*.225)+' Вт').join(' · '):'Бүтэн замыг шараар, тасарсан хэсгийг улаанаар тэмдэглэв.';
+   const why=type===1?(p[target]?v===answer?letters[target]+' чийдэнгээр дайрсан зам бүтэн байна.':'Зам бүтэн боловч илүү унтраалга дарсан байна.':'Улаанаар тэмдэглэсэн завсрыг олоорой.'):
+    type===2?'Чадал нь их байх тусам тод асна. '+p.map((x,i)=>letters[i]+'\u00a0'+num(x*.225)+'\u00a0Вт').join(' · '):'Бүтэн замыг шараар, тасарсан хэсгийг улаанаар тэмдэглэв.';
    const retry=v!==answer&&++tries<3;
    note.textContent=state+' '+why+(retry?type===1?' Анхны зургийг хараад дахин сонгоорой.':' Өөр хариулт сонгоорой.':'');
    el.append(note);
@@ -141,7 +143,7 @@ function diagram(g,type,target,answer){
  }
  draw();el.reveal=draw;return el;
 }
-const games=type=>indexes(3,i=>({key:'emh'[type]+(i+1),title:['Асах чийдэн','Унтраалга','Гэрлийн тод'][type]+' · '+(i+1),gen:R=>puzzle(R,type,i)}));
+const games=type=>indexes(3,i=>({key:'emh'[type]+(i+1),title:['Асах чийдэн','Унтраалга','Гэрлийн тодрол'][type]+' · '+(i+1),gen:R=>puzzle(R,type,i)}));
 
 // Самбарын ар, нүүрний найман буланг дэлгэцэд буулгана.
 export function fit(camera,w,height){
@@ -221,6 +223,8 @@ function lamp(root,x,y,empty,parallel){
  };
 }
 function specimen(root,j){
+ // Цайвар тавцан: модон саваа, даавуу модон самбартай нийлж алга болохгүй
+ root.add(box(1.46,2.34,.09,std(0xf4efe3),-4,-.42,.05));
  const g=group(root,-4,-.42,.48);
  const silver=metal(0xe2eaff);
  if(!j)g.add(cyl(.11,.08,2,silver),cyl(.34,.34,.12,silver,0,.94),cyl(0,.08,.23,silver,0,-1.1).rotateZ(Math.PI));
@@ -229,7 +233,7 @@ function specimen(root,j){
   g.add(box(.14,.88,.15,silver,0,0,.23));
  }
  if(j===2)for(let i=0;i<7;i++)g.add(box(.22,2,.05,silver,(i-3)*.17,0,.08).rotateY(i%2?.57:-.57));
- if(j===3||j===5)g.add(cyl(.16,.16,2,j===3?std(0x282733):wood()));
+ if(j===3||j===5)g.add(cyl(.19,.19,2,std(j===3?0x282733:0xb8743a)));
  if(j===4){
   g.add(box(1.22,2,.5,glassy(0xc4faff,.36)),box(1.1,1.55,.42,std(0x228bc7),0,-.18));
   for(let i=0;i<8;i++)g.add(ball(.046,glow(0xaaeeff),.37*Math.sin(i*5),i*.17-.8,.25));
@@ -241,7 +245,7 @@ function specimen(root,j){
  }
  if(j===7)g.add(box(.97,2,.32,std(0xff858e)),box(1,1,.36,std(0x184dac),0,-.1));
  if(j===8)g.add(ball(1,glassy(0x9cecff,.52)),ball(.16,glow(0xe9ffff),-.36,.43,.84));
- if(j===9)for(let i=0;i<6;i++)g.add(box(.25,2,.22,std(i%2?0xd8d2bb:0xf6edcd),i*.21-.52,0,.05).rotateY(.42));
+ if(j===9)for(let i=0;i<6;i++)g.add(box(.25,2,.22,std(i%2?0xd0525f:0xf7dfe0),i*.21-.52,0,.05).rotateY(.42));
 }
 function bench(scene){
  scene.fog=null;
@@ -387,23 +391,23 @@ function mount(ctx){
   wrap.classList.add('wire-view');
   overlay.replaceChildren();
   overlay.setAttribute('aria-live','off');
-  const cards=h('div',{class:'identity-cards wire-cards'}),progress=h('span');
-  wrap.before(h('div',{class:'identity-pick'},h('h3',null,'Туршилт',progress),cards));
+  const cards=h('div',{class:'identity-cards wire-cards'}),progress=h('span'),live=h('div',{class:'wire-live',role:'status'});
+  wrap.before(h('div',{class:'identity-pick'},h('h3',null,'Туршилт',progress),cards,live));
   panel.classList.add('wire-panel');
   const s={mode:0,step:0,done:false,flip:0,parallel:false,out:false,sample:0,tested:false,n:1,k:1};
-  const seen=new Set(),tested=new Set(),pairs=new Set(),passed=new Set();
-  const save='lab-f-9-1-seen';
-  try{for(const j of JSON.parse(localStorage.getItem(save)||'[]'))if(names[j])seen.add(j);}catch{}
-  let demo=true,time=0,item=-1,guess=null,msg='',w,height,earned=false,dirty=true;
+  const tested=new Set(),pairs=new Set(),passed=new Set();
+  const save='lab-f-9-1-done';
+  try{for(const j of JSON.parse(localStorage.getItem(save)||'[]'))if(names[j])passed.add(j);}catch{}
+  let demo=true,time=0,item=-1,guess=null,msg='',w,height,zoom,earned=false,dirty=true;
   const targets=[];
   const pick=names.map((name,j)=>{
    const b=button(name,()=>choose(j),'identity-card');
    b.append(h('b',{'aria-hidden':'true'}));cards.append(b);return b;
   });
   const row=(...kids)=>h('div',{class:'wire-row'},...kids);
-  const btn=(name,cls,fn,on=false)=>{
-   const b=button(name,()=>{demo=false;msg='';fn();render();},'btn '+(on?'primary ':'ghost ')+cls);
-   return b;
+  const btn=(name,cls,fn,on=false)=>button(name,()=>{demo=false;msg='';fn();render();},'btn '+(on?'primary ':'ghost ')+cls);
+  const opt=(name,cls,fn,on)=>{
+   const b=btn(name,cls,fn,on);b.setAttribute('aria-pressed',String(on));return b;
   };
   function choose(j){
    demo=false;msg='';guess=null;item=-1;
@@ -412,6 +416,7 @@ function mount(ctx){
   }
   function passedMode(){
    passed.add(s.mode);
+   try{localStorage.setItem(save,JSON.stringify([...passed]));}catch{}
    if(passed.size===4&&!earned){earned=true;completeLab();}
   }
   function success(t){sfx.ok();msg='✓ '+t;}
@@ -422,11 +427,11 @@ function mount(ctx){
   function place(){
    if(item<0)return retry('Эхлээд тавиураас эд ангиа сонгоорой.');
    if(!fits(s.step,item,s.step)){
-    const clue=s.step?'Доод суурийн хоёр үзүүрт туйл хэрэгтэй. «Зай» товчийг дараарай.':'Зүүн талын хоёр үзүүр салангид байна. «Утас» товчийг дараарай.';
+    const clue=s.step?'Доод суурьт хоёр туйлтай зай хэрэгтэй. «Зай» товчийг дараарай.':'Зүүн талын хоёр үзүүр салангид байна. «Утас» товчийг дараарай.';
     return retry(item===1?'Зайны оронд утас тавьбал тэжээлгүй болно. «Зай» товчийг дараарай.':clue);
    }
    s.done=true;
-   success(s.step?'Зайгаа тавихад цэнхэр цэгүүд яаж хөдөлсөн бэ?':'Гэрэл аслаа! Цэнхэр цэг бүр электроныг төлөөлнө.');
+   success(s.step?reduced?'Зайгаа тавимагц гэрэл аслаа.':'Зайгаа тавихад цэнхэр цэгүүд яаж хөдөлсөн бэ?':'Гэрэл аслаа! Цэнхэр цэгүүд электронуудыг дүрсэлнэ.');
   }
   function action(x,y,label,fn,alt=label){
    const hot=btn(label,'wire-hot',fn);
@@ -435,13 +440,13 @@ function mount(ctx){
   }
   function build(ask){
    const step=s.step;
-   ask.textContent=(step+1)+'/5 · '+(s.done?['Утсаа залгалаа.','Зайгаа суулгалаа.','Хөшүүрэг буулаа.','Чиглэл өөрчлөгдлөө.','Хоёр зай нэг чигт харлаа.'][step]:
-    ['Тавиураас эд анги сонгоод зүүн талын «＋» суурийг товшоорой.','Тавиураас эд анги сонгоод доод «＋» суурийг товшоорой.','Унтраалгыг хаагаарай. Бүх цэг зэрэг хөдлөх үү?','Зай урвуу байхад ч асаж байна. Зайг эргүүлээд цэгүүдийг ажиглаарай.','Хоёр зайн нэмэх туйл өөд өөдөөсөө харжээ. Аль нэг зайг эргүүлээрэй.'][step]);
+   ask.textContent=(step+1)+'/5 · '+(s.done?['Утсаа залгалаа.','Зайгаа суулгалаа.','Унтраалга хаагдлаа.','Чиглэл өөрчлөгдлөө.','Хоёр зай одоо нэг зүгт харж байна.'][step]:
+    ['Тавиураас эд анги сонгоод зүүн талын «＋» суурийг товшоорой.','Тавиураас эд анги сонгоод доод «＋» суурийг товшоорой.',reduced?'Унтраалгыг хаагаарай. Гэрэл асах уу?':'Унтраалгыг хаагаарай. Бүх цэг зэрэг хөдлөх үү?','Зай урвуу байхад ч чийдэн асаж байна. Зайг эргүүлээд электронуудын чиглэлийг ажиглаарай.','Хоёр зайны нэмэх туйл өөд өөдөөсөө харжээ. Аль нэг зайг эргүүлээрэй.'][step]);
    if(s.done){
     if(step===4)panel.append(button(names[1],()=>choose(1),'btn primary wire-compare'));
     panel.append(btn(step===4?'Дахин угсрах':'Цааш →','math-next',advance,step!==4));
    }else if(step<2){
-    const parts=shelf.map((name,j)=>btn(name,'wire-part',()=>{item=j;msg='Самбарын «＋» суурийг товшоорой.';},item===j));
+    const parts=shelf.map((name,j)=>opt(name,'wire-part',()=>{item=j;msg='Самбарын «＋» суурийг товшоорой.';},item===j));
     panel.append(row(...parts.slice(0,2)),row(...parts.slice(2)));
     action(step?0:-4,step?-2.5:-.42,'＋',place,'Хоосон суурь');
    }else if(step===2){
@@ -452,7 +457,7 @@ function mount(ctx){
     const flip=direction=>{
      s.flip=direction;s.done=true;
      if(step===4)passedMode();
-     success(step===3?'Цэгүүд эсрэг зүгт хөдөллөө. Гэрлийн тод өөрчлөгдсөнгүй.':'Хүчдэл 3 В болов. Нэг зайтай үеэс чадал дөрөв дахин их боллоо.');
+     success(step===3?'Электронууд эсрэг зүгт хөдөллөө. Гэрлийн тодрол өөрчлөгдсөнгүй.':'Хүчдэл 3 В болов. Нэг зайтай үеийнхээс чадал дөрөв дахин их боллоо.');
     };
     const right=step===3?'Зайг эргүүлэх':'Баруун зайг эргүүлэх',left='Зүүн зайг эргүүлэх';
     if(step===4)action(-1.5,-.69,'↻',()=>flip(-1),left);
@@ -462,11 +467,11 @@ function mount(ctx){
    }
   }
   function predict(labels,ask,act){
-   panel.append(row(...labels.map((label,j)=>btn(label,'wire-guess',()=>{guess=j;},guess===j))));
+   panel.append(row(...labels.map((label,j)=>opt(label,'wire-guess',()=>{guess=j;},guess===j))));
    if(guess!=null)panel.append(btn(ask,'wire-test',act,true));
   }
   function compare(ask){
-   panel.append(row(...['Цуваа','Зэрэгцээ'].map((t,j)=>btn(t,'wire-type',()=>{
+   panel.append(row(...['Цуваа','Зэрэгцээ'].map((t,j)=>opt(t,'wire-type',()=>{
     s.parallel=!!j;s.out=false;guess=null;
    },s.parallel===!!j))));
    const who=s.parallel?'Дээд':'Зүүн';
@@ -482,18 +487,18 @@ function mount(ctx){
   }
   function conduct(ask){
    const j=s.sample;
-   ask.textContent=samples[j]+' · '+(s.tested?'Туршсан зүйл '+tested.size+' / 10':'Цахилгаан дамжуулах болов уу? Таагаад «Турших» товчийг дараарай.');
+   ask.textContent=samples[j]+' · '+(s.tested?'Туршсан зүйл '+tested.size+'/10':'Цахилгаан дамжуулах болов уу? Таагаад «Турших» товчийг дараарай.');
    if(s.tested)panel.append(btn('Дараагийн зүйл →','wire-more',()=>{
-    s.sample=(j+1)%10;guess=null;s.tested=false;
+    s.sample=order[(order.indexOf(j)+1)%10];guess=null;s.tested=false;
    },true));
    else predict(['Дамжуулна','Дамжуулахгүй'],'Турших',()=>{
     s.tested=true;tested.add(j);
-    const explanation=j<3?'Металлаар гүйдэл гүйж, гэрэл аслаа.':j<5?'Дамжуулдаг ч эсэргүүцэл их тул бүдэг аслаа.':'Энэ туршилтад гүйдэл бараг гүйсэнгүй.';
+    const explanation=j<3?'Металлаар гүйдэл гүйж, гэрэл аслаа.':j===3?'Дамжуулдаг ч эсэргүүцэл их тул бүдэг аслаа.':j===4?'Дамжуулдаг ч гүйдэл нь маш бага. Жинхэнэ туршилтад чийдэн бараг асахгүй, энд дүрсэлж үзүүлэв.':'Энэ туршилтад гүйдэл бараг гүйсэнгүй.';
     const next=tested.size===10?' «Аавын хэмжүүр» картыг сонгоорой.':' «Дараагийн зүйл» товчийг дараарай.';
     if(!!guess===(j>=5))success(explanation+next);else retry(explanation+next);
     if(tested.size===10)passedMode();
    });
-   const items=samples.map((name,i)=>btn((tested.has(i)?i<5?'✓ ':'✗ ':'')+name,'wire-sample',()=>{
+   const items=order.map(i=>opt((tested.has(i)?i<5?'✓ ':'✗ ':'')+samples[i],'wire-sample',()=>{
     s.sample=i;s.tested=false;guess=null;
    },j===i));
    panel.append(h('div',{class:'wire-grid'},...items));
@@ -502,7 +507,7 @@ function mount(ctx){
    ask.textContent='Дээд эгнээнээс 2 зай, доод эгнээнээс 1 чийдэн сонгоод заалтыг шалгаарай.';
    panel.append(gauge(f.i));
    for(const [key,size,unit] of [['n',4,'зай'],['k',3,'чийдэн']]){
-    panel.append(row(...indexes(size,i=>btn((i+1)+' '+unit,'wire-'+key,()=>{s[key]=i+1;},s[key]===i+1))));
+    panel.append(row(...indexes(size,i=>opt((i+1)+' '+unit,'wire-'+key,()=>{s[key]=i+1;},s[key]===i+1))));
    }
    panel.append(btn('Заалтыг шалгах','wire-read',()=>{
     if(s.n===2&&s.k===1){success('3 В / 10 Ом = 0,3 А. Одоо чийдэн нэмээд зүүг ажиглаарай.');passedMode();}
@@ -510,30 +515,34 @@ function mount(ctx){
    },true));
   }
   function render(){
+   const act=document.activeElement,inside=act&&(panel.contains?.(act)||overlay.contains?.(act));
+   const cls=inside&&act.className.split(' ').find(c=>/^(wire|math)-/.test(c));
+   const nth=cls?[...panel.querySelectorAll('.'+cls)].indexOf(act):-1;
    dirty=true;targets.length=0;overlay.replaceChildren();
-   seen.add(s.mode);
-   try{localStorage.setItem(save,JSON.stringify([...seen]));}catch{}
    pick.forEach((b,j)=>{
     b.setAttribute('aria-pressed',String(j===s.mode));
-    b.lastChild.textContent=seen.has(j)?'✓':'';
+    b.lastChild.textContent=passed.has(j)?'✓':'';
    });
-   progress.textContent='Үзсэн '+seen.size+' / 4';
+   progress.textContent='Дуусгасан '+passed.size+'/4';
+   live.textContent=msg;
    const ask=h('strong',{class:'wire-ask'}),f=model(s);
    const read=s.mode===1?(s.parallel?'Дээд ':'Зүүн ')+num(f.p[0])+' Вт · '+(s.parallel?'Доод ':'Баруун ')+num(f.p[1])+' Вт':
     s.mode===3?'I = U / R = '+num(f.u)+' В / '+f.r+' Ом = '+num(f.i)+' А':'';
    panel.replaceChildren(ask);
    if(read)panel.append(h('div',{class:'wire-value'},read));
    if(demo){
-    ask.textContent='Цэнхэр цэгүүдийг ажиглаарай. Чийдэнгийн хоёр талд хурд нь ижил үү?';
+    ask.textContent=reduced?'Гэрэл асаж байна. Зайны нэг туйлаас нөгөө туйл хүртэл замыг нь дагаарай.':'Цэнхэр цэгүүдийг ажиглаарай. Чийдэнгийн хоёр талд хурд нь ижил үү?';
     panel.append(btn('Угсарч эхлэх','wire-start',()=>{},true));
    }else [build,compare,conduct,meter][s.mode](ask,f);
    if(reduced&&s.mode===0&&s.step===3)panel.append(h('div',{class:'wire-value'},'Дээд утсан дахь электронууд '+(s.flip<0?'← зүүн тийш':'→ баруун тийш')));
    if(msg){
-    const note=h('div',{class:'identity-note',role:'status'},msg);
+    const note=h('div',{class:'identity-note'},msg);
     if(s.mode===2)panel.lastChild.before(note);else panel.append(note);
    }
-   panel.append(h('small',null,'Од авахын тулд таван шатыг давж, хоёр холболт, арван зүйлийг туршаад хэмжүүрийн заалтыг шалгаарай. Дуусгасан туршилт '+passed.size+' / 4.'));
+   panel.append(h('small',null,'Од авахын тулд таван шатыг давж, хоёр холболтыг харьцуулж, арван зүйл туршаад, хэмжүүрийн заалтыг шалгаарай.'));
    stage.setAttribute('aria-label',names[s.mode]+'. '+ask.textContent+' '+read);
+   // Самбар шинээр зурагдахад гараар (Tab) явж байсан хүн байраа алдахгүй
+   if(inside)(nth>=0&&panel.querySelectorAll('.'+cls)[nth]||panel.querySelector('.primary')||panel.querySelector('button'))?.focus({preventScroll:true});
   }
   return {
    start:render,touch(){},
@@ -542,10 +551,10 @@ function mount(ctx){
      time+=dt;
      if(time>2.25){demo=false;render();}
     }
-    if(dirty||w!==stage.clientWidth||height!==stage.clientHeight){
+    if(dirty||w!==stage.clientWidth||height!==stage.clientHeight||zoom!==camera.zoom){
      w=stage.clientWidth;height=stage.clientHeight;
      if(w&&height){
-      fit(camera,w,height);
+      fit(camera,w,height);zoom=camera.zoom;
       for(const hot of targets){
        const p=hot.at.clone().project(camera);
        hot.style.left=(1+p.x)*w/2+'px';hot.style.top=(1-p.y)*height/2+'px';
@@ -561,25 +570,25 @@ function mount(ctx){
 const choice=(q,choices,i,explain)=>({type:'choice',q,choices,answer:choices[i],explain});
 export default {
  id:'f-9-1',title:'Цахилгаан хэлхээ: гэрлээ асаа',chapter:'Нэмэлт лаб',
- intro:'Энэ бол ирээдүйн хичээл. Өрөө харанхуй байна. Аавын багажнаас юу сонговол гэрэл асах бол?',
+ intro:'Үүнийг чи дээд ангидаа үзнэ. Гэхдээ одооноос туршиж болно! Өрөө харанхуй байна. Аавын багажнаас юу сонговол гэрэл асах бол?',
  goals:['Чийдэн асааж, электронуудын хөдөлгөөнийг ажиглах','Хоёр янзаар холбож, үр дүнг харьцуулах','Материал туршиж, гүйдлийн хүчийг хэмжих'],
  lab:{mount,controls:'Картаа сонгоод туршаарай',hint:'⚠ **'+safety+'**',alt:'Модон самбар дээрх зай, утас, унтраалга, чийдэн.'},
  concepts:[
   {icon:'💡',title:'Хаана тасрав?',text:'Зайны нэг туйлаас чийдэнгээр дайраад нөгөө туйлд хүрэх зам бүтэн бол гэрэл асна. Унтраалгыг нээхэд энэ зам тасарна.'},
-  {icon:'🔵',title:'Электрон дуусах уу?',text:'Төмөр утсанд электронууд хасах туйлаас нэмэх рүү хөдөлдөг ч гүйдлийн чиглэлийг нэмэхээс хасах руу гэж тохирсон. Чийдэнгийн өмнө ба хойно ижил хугацаанд ижил тооны электрон өнгөрнө. Чийдэн цахилгаан энергийг гэрэл, дулаан болгон хувиргана.'},
-  {icon:'🔗',title:'Нэг зам уу, хоёр зам уу?',text:'Цуваа холболтод нэг чийдэнг авбал хоёул унтарна. Зэрэгцээ холболтод нөгөө салааны зам бүтэн үлдэнэ.'},
-  {icon:'🪙',title:'Зоос ба баллуур',text:'Зоосоор гүйдэл амархан гүйнэ. Баллуур гүйдэл бараг дамжуулахгүй. Харандааны бал дахь бал чулуу металл биш ч цахилгаан дамжуулдаг.'},
+  {icon:'🔵',title:'Электрон дуусах уу?',text:'Металл утсанд электронууд зайны хасах туйлаас нэмэх туйл руу хөдөлнө. Харин гүйдлийн чиглэлийг нэмэхээс хасах руу гэж тооцохоор тохиролцсон. Чийдэнгийн өмнө ба хойно ижил хугацаанд ижил тооны электрон өнгөрнө. Чийдэн цахилгаан энергийг гэрэл, дулаан болгон хувиргана.'},
+  {icon:'🔗',title:'Нэг зам уу, хоёр зам уу?',text:'Цуваа холболтод нэг чийдэнг авбал нөгөө нь ч унтарна. Зэрэгцээ холболтод нөгөө салааны зам бүтэн үлдэнэ.'},
+  {icon:'🪙',title:'Зоос ба баллуур',text:'Зоосоор гүйдэл амархан гүйнэ. Баллуур гүйдэл бараг дамжуулдаггүй. Харандааны бал дахь бал чулуу металл биш ч цахилгаан дамжуулдаг.'},
   {icon:'🔋',title:'Зүү юу заадаг вэ?',text:'Амперметр гүйдлийн хүчийг ампераар хэмжинэ. Хүчдэлийг эсэргүүцэлд хуваавал гүйдлийн хүч гарна. **I = U / R**.'},
-  {icon:'✨',title:'Гэрлийн тод',text:'Ижил чийдэнгийн чадал ихсэх тусам гэрэл тодорно. **P = I²R** тул гүйдлийн хүч хоёр дахин багасвал чадал дөрөв дахин багасна.'}
+  {icon:'✨',title:'Гэрлийн тодрол',text:'Ижил чийдэнгийн чадал ихсэх тусам гэрэл тодорно. **P = I²R** тул гүйдлийн хүч хоёр дахин багасвал чадал дөрөв дахин багасна.'}
  ],
  facts:[
-  {label:'Тооцооны загвар',text:'Нэг зай 1,5 В. Чийдэн бүрийн эсэргүүцлийг 10 Ом гэж тогтмол авлаа. Зайны дотоод эсэргүүцлийг тооцоогүй. Цэнхэр цэгүүдийн хурд гүйдлийн хүчийг харуулна.',note:'Давстай усанд ионууд цэнэг зөөдөг. Ус, бал чулуугаар туршихад гэрэл хэр бүдэг байх нь бодит нөхцөлөөс хамаарна.'},
-  {label:'Нэг зай хэр удах вэ?',text:'Хоёр ижил чийдэнг зэрэгцээ холбоход тус бүр нь дангаараа асдагтай адил тод асна. Нийт гүйдлийн хүч хоёр дахин их тул энэ загварт зай хоёр дахин хурдан дуусна.'},
-  {label:'Гэртээ хий',text:safety+' Том хүнтэй хамт нэг хурууны зай, 1,5 В-ын жижиг улайсах чийдэн, хоёр утас бэлдээрэй. Нэг утсаар зайн нэг туйлыг чийдэнгийн ёроолын товгортой холбоорой. Нөгөө утсаар үлдсэн туйлыг чийдэнгийн хажуугийн төмөр эрээстэй холбоод гэрэл асмагц салгаарай.',note:'Зайны хоёр туйлыг утсаар шууд холбож болохгүй. Богино холболт үүсэж, зай хална. Хоёр зайг эсрэг харуулах туршилтыг зөвхөн дэлгэц дээр хийгээрэй.'}
+  {label:'Тооцооны загвар',text:'Нэг зай 1,5 В. Чийдэн бүрийн эсэргүүцлийг 10 Ом гэж тогтмол авлаа. Зайны дотоод эсэргүүцлийг тооцоогүй. Цэнхэр цэгүүдийн хурд гүйдлийн хүчийг харуулна.',note:'Давстай усанд ионууд цэнэг зөөдөг. Гүйдэл нь маш бага тул жинхэнэ чийдэн давстай усаар ихэвчлэн асахгүй. Дамжуулдгийг нь харуулах гэж энд бүдэг гэрлээр үзүүлэв. Бал чулуугаар туршихад гэрэл хэр бүдэг байх нь балны урт, зузаанаас хамаарна.'},
+  {label:'Нэг зай хэр удаан хүрэлцэх вэ?',text:'Хоёр ижил чийдэнг зэрэгцээ холбоход тус бүр нь дангаараа асдагтай адил тод асна. Нийт гүйдлийн хүч хоёр дахин их тул энэ загварт зай хоёр дахин хурдан дуусна.'},
+  {label:'Гэртээ хий',text:safety+' Зайны хоёр туйлыг утсаар шууд бүү холбоорой: богино холболт үүсэж, зай хална. Гар утасны литийн батарей бүү хэрэглээрэй. Нэг хурууны зай, 1,5 В-ын жижиг улайсдаг чийдэн, хоёр утас бэлдээрэй. Нэг утсаар зайны нэг туйлыг чийдэнгийн ёроолын товгортой холбоорой. Нөгөө утсаар үлдсэн туйлыг чийдэнгийн хажуугийн төмөр эрээстэй холбоод, гэрэл асмагц салгаарай.',note:'Хоёр зайны ижил туйлыг өөд өөдөөс нь харуулах туршилтыг зөвхөн дэлгэц дээр хийгээрэй.'}
  ],
  examples:[
-  {title:'Хоёр зай, нэг чийдэн',steps:['Нэг чигт цуваа холбосон хоёр зайн хүчдэл 1,5 В + 1,5 В = 3 В.','Гүйдлийн хүч 3 В / 10 Ом = **0,3 А**.']},
-  {title:'Нэг зай, хоёр чийдэн',steps:['Дан чийдэнгээр 0,15 А гүйдэл гүйнэ. Чадал нь 0,15² × 10 = 0,225 Вт.','Цуваа холбовол 1,5 В / 20 Ом = 0,075 А. Тус бүрийн чадал 0,075² × 10 = **0,05625 Вт**.','Зэрэгцээ холбовол чийдэн бүрд 1,5 В хүчдэл өгнө. Тус бүрийн чадал **0,225 Вт**.']}
+  {title:'Хоёр зай, нэг чийдэн',steps:['Нэг чигт цуваа холбосон хоёр зайны хүчдэл 1,5 В + 1,5 В = 3 В.','Гүйдлийн хүч 3 В / 10 Ом = **0,3 А**.']},
+  {title:'Нэг зай, хоёр чийдэн',steps:['Дан чийдэнгээр 0,15 А гүйдэл гүйнэ. Чадал нь 0,15² × 10 = 0,225 Вт.','Цуваа холбовол 1,5 В / 20 Ом = 0,075 А. Тус бүрийн чадал 0,075² × 10 = **0,05625 Вт**.','Зэрэгцээ холбовол чийдэн бүрд 1,5 В хүчдэл ногдоно. Тус бүрийн чадал **0,225 Вт**.']}
  ],
  practice:{easy:games(0),mid:games(1),hard:games(2)},
  quiz:[
@@ -590,6 +599,6 @@ export default {
   choice('3 В хүчдэлтэй хэлхээний нийт эсэргүүцэл 10 Ом бол гүйдлийн хүч хэд вэ?',['30 А','0,3 А','3 А'],1,'3 В / 10 Ом = 0,3 А.')
  ],
  summary:['Зайтай хэлхээний зам бүтэн бол гүйдэл гүйнэ.','Чийдэнгээр өнгөрөхөд электрон цөөрөхгүй.','Цуваа холболт нэг замтай. Зэрэгцээ холболт салаа замтай.'],
- glossary:[['Хэлхээ','Цахилгаан гүйдэл гүйхээр холбосон эд ангиуд.'],['Гүйдэл','Цэнэгтэй бөөмсийн чиглэсэн хөдөлгөөн.'],['Хүчдэл','Нэгж цэнэгт ногдох энергийн зөрүү. Вольтоор хэмжинэ.'],['Эсэргүүцэл','Гүйдэл гүйхэд хэр зэрэг саад учруулахыг заах хэмжигдэхүүн. Омоор хэмжинэ.'],['Дамжуулагч','Цахилгаан сайн дамжуулдаг материал.'],['Тусгаарлагч','Цахилгаан бараг дамжуулдаггүй материал.'],['Цуваа','Эд ангийг нэг замд дараалуулж холбох арга.'],['Зэрэгцээ','Эд ангийг нэг хос цэгийн хооронд тус тусад нь холбох арга.']],
+ glossary:[['Хэлхээ','Цахилгаан гүйдэл гүйхээр холбосон эд ангиуд.'],['Гүйдэл','Цэнэгтэй бөөмсийн чиглэсэн хөдөлгөөн.'],['Хүчдэл','Нэгж цэнэгт ногдох энергийн зөрүү. Вольтоор хэмжинэ.'],['Эсэргүүцэл','Гүйдэл гүйхэд хэр зэрэг саад учруулахыг харуулах хэмжигдэхүүн. Омоор хэмжинэ.'],['Дамжуулагч','Цахилгаан сайн дамжуулдаг материал.'],['Тусгаарлагч','Цахилгаан бараг дамжуулдаггүй материал.'],['Цуваа','Эд ангийг нэг замд дараалуулж холбох арга.'],['Зэрэгцээ','Эд анги бүрийг ижил хоёр цэгийн хооронд тусдаа салаагаар холбох арга.']],
  links:[{title:'Энергийн хэлбэр ба хувирал',url:'#/f-1-2'},{title:'Металл, металл биш шинжтэй материал',url:'#/h-2-2'}]
 };

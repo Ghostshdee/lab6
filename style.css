@@ -599,5 +599,6 @@ p { margin: 0 0 .6em; }
 .wire-meter svg,.wire-graph svg { width:100%; max-width:240px; display:block; margin:auto; }
 .wire-graph { margin:10px auto; width:100%; min-width:0; font-size:15px; }
 .wire-graph svg { max-width:390px; }
+.wire-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .wire-panel small { font-size:13px; color:var(--muted); }
 

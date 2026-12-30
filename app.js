@@ -136,7 +136,20 @@ function loadState() {
   return { v: 1, lessons: {} };
 }
 let state = loadState();
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* хувийн цонх гэх мэт */ } }
+let unsaved = null;   // хадгалах сан хаалттай, дүүрсэн үед харагдах мөр
+function persist() {
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { ok = false; }
+  if (ok && unsaved) { unsaved.remove(); unsaved = null; }
+  else if (!ok && !unsaved) {
+    const say = el('span', { role: 'status' });
+    unsaved = el('div', { class: 'unsaved no-print' }, say, el('button', { class: 'btn sm', type: 'button', onclick: openTransfer, 'aria-label': 'Ахиц шилжүүлэх' }, '⇄ Шилжүүлэх'));
+    document.body.append(unsaved);
+    setTimeout(() => { say.textContent = 'Ахиц энэ төхөөрөмжид хадгалагдахгүй байна.'; }, 60);   // дараа нь бичвэл дэлгэц уншигч зарлана
+  }
+  document.body.classList.toggle('has-unsaved', !ok);
+  return ok;
+}
 function rec(id) {
   if (!state.lessons[id]) state.lessons[id] = { lab: false, lv: { easy: 0, mid: 0, hard: 0 }, quiz: null, wrong: {}, fixed: {}, last: 0 };
   const r = state.lessons[id];
@@ -194,6 +207,7 @@ function openTransfer() {
   const out = el('textarea', { class: 'code', readonly: true, rows: 3, 'aria-label': 'Ахицын холбоос' });
   out.value = link;
   const msg = el('p', { class: 'fb', 'aria-live': 'polite' });
+  let merged = false;
   const inp = el('textarea', { class: 'code', rows: 3, placeholder: 'Нөгөө төхөөрөмжийн холбоосыг энд буулгана', 'aria-label': 'Холбоос буулгах' });
   const dlg = el('dialog', { class: 'dlg' },
     el('h2', null, '⇄ Ахиц шилжүүлэх'),
@@ -205,11 +219,11 @@ function openTransfer() {
     el('h3', null, 'Нөгөө төхөөрөмжөөс оруулах'), inp,
     el('div', { class: 'row' },
       el('button', { class: 'btn primary', type: 'button', onclick: () => {
-        try { merge(decode(inp.value)); msg.textContent = '✓ Ахиц нэгтгэгдлээ.'; refreshers.forEach(f => f()); } catch (e) { msg.textContent = 'Холбоос танигдсангүй. Бүтнээр нь хуулсан эсэхээ шалгаарай.'; }
+        try { merge(decode(inp.value)); merged = true; msg.textContent = '✓ Ахиц нэгтгэгдлээ.'; refreshers.forEach(f => f()); } catch (e) { msg.textContent = 'Холбоос танигдсангүй. Бүтнээр нь хуулсан эсэхээ шалгаарай.'; }
       } }, 'Оруулах'),
       el('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Хаах')),
     msg);
-  dlg.addEventListener('close', () => { dlg.remove(); route(); });
+  dlg.addEventListener('close', () => { dlg.remove(); if (merged) route(); });   // юу ч оруулаагүй бол бодож байсан тест, бодлого хэвээр
   document.body.append(dlg);
   dlg.showModal();
 }
@@ -617,6 +631,7 @@ function practiceSection(L) {
       : `Түвшин бүрд ${NEED} бодлого зөв бодвол од авна. Буруу бол Онлайн Аав зөвлөгөө өгнө.`),
     tabs, ...Object.values(panels));
   sec.openItem = (lv, item) => { select(lv, item); scrollTo(sec); };
+  sec.openLevel = lv => { select(lv, null, false); panels[lv].querySelector('.q').focus({ preventScroll: true }); scrollTo(sec); };
   return sec;
 }
 
@@ -729,20 +744,21 @@ function problemCard(L, it, level, onChange, onNext) {
 
 function quizSection(L) {
   const sec = el('section', { class: 'card quiz', id: 'sec-quiz' });
-  let i = 0, score = 0, wrong = [];
-  const start = () => { i = 0; score = 0; wrong = []; ask(); };
+  const ALL = L.quiz.map((_, k) => k);
+  let list = ALL, i = 0, score = 0, wrong = [];   // list: асуух асуултын дугаарууд (бүтэн тест, эсвэл зөвхөн алдсан нь)
+  const start = only => { list = only || ALL; i = 0; score = 0; wrong = []; ask(); };
   function intro() {
     const best = rec(L.id).quiz;
     fill(sec, el('h2', null, '✅ Шалгах тест'),
       el('p', { class: 'muted' }, `${L.quiz.length} асуулт. 5-аас 4 ба түүнээс дээш зөв бол од авна.`),
       best != null ? el('p', null, `Өмнөх хамгийн сайн дүн: ${best}/${L.quiz.length}`) : null,
-      el('button', { class: 'btn primary', type: 'button', onclick: start }, best != null ? 'Дахин өгөх' : 'Тест эхлэх'));
+      el('button', { class: 'btn primary', type: 'button', onclick: () => start() }, best != null ? 'Дахин өгөх' : 'Тест эхлэх'));
   }
   function ask() {
-    if (i >= L.quiz.length) { finish(); return; }
-    const q = L.quiz[i];
+    if (i >= list.length) { finish(); return; }
+    const at = list[i], q = L.quiz[at];
     const fb = el('div', { class: 'fb', 'aria-live': 'polite' });
-    const nextBtn = el('button', { class: 'btn primary', type: 'button', hidden: true, onclick: () => { if (answered) { i++; ask(); } } }, i + 1 < L.quiz.length ? 'Дараагийн асуулт →' : 'Дүн харах →');
+    const nextBtn = el('button', { class: 'btn primary', type: 'button', hidden: true, onclick: () => { if (answered) { i++; ask(); } } }, i + 1 < list.length ? 'Дараагийн асуулт →' : 'Дүн харах →');
     let answered = false;
     const body = el('div', { class: 'problem' });
     function answer(v, btn) {
@@ -751,7 +767,7 @@ function quizSection(L) {
       if (q.type === 'num' && !isNum(v)) { fb.replaceChildren(el('span', { class: 'warn' }, 'Тоо бичээрэй.')); return; }
       answered = true;
       const ok = q.type === 'num' ? answerMatches(L.id, v, q) : v === q.answer;
-      if (ok) score++; else wrong.push(i);
+      if (ok) score++; else wrong.push(at);
       if (ok) sfx.ok(); else sfx.bad();
       if (btn) btn.classList.add(ok ? 'ok' : 'bad');
       body.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.textContent === q.answer) b.classList.add('ok'); });
@@ -771,25 +787,42 @@ function quizSection(L) {
       ansEl = el('div', { class: 'choices' }, ...shuffle(q.choices.slice()).map(c => el('button', { class: 'choice', type: 'button', onclick: e => answer(c, e.currentTarget) }, ...parts(c))));
     }
     body.append(
-      el('div', { class: 'quiz-dots', 'aria-label': `${L.quiz.length}-аас ${i + 1}-р асуулт` }, ...L.quiz.map((_, k) => el('span', { class: 'dot' + (k < i ? (wrong.includes(k) ? ' bad' : ' ok') : k === i ? ' on' : '') }))),
+      el('div', { class: 'quiz-dots', 'aria-label': `Асуулт ${i + 1}/${list.length}` }, ...list.map((k, j) => el('span', { class: 'dot' + (j < i ? (wrong.includes(k) ? ' bad' : ' ok') : j === i ? ' on' : '') }))),
       el('p', { class: 'q', tabindex: -1 }, `${i + 1}. `, rich(q.q)), ansEl, fb, nextBtn);
     sec.replaceChildren(el('h2', null, '✅ Шалгах тест'), body);
     body.querySelector('.q').focus();
   }
   function finish() {
-    const r = rec(L.id);
-    r.quiz = Math.max(r.quiz ?? 0, score);
+    const r = rec(L.id), full = list === ALL, n = list.length, before = starsOf(L.id);
+    if (full) r.quiz = Math.max(r.quiz ?? 0, score);
     wrong.forEach(k => { const key = `q${k}`; r.wrong[key] = (r.wrong[key] || 0) + 1; delete r.fixed[key]; });
-    L.quiz.forEach((_, k) => { if (!wrong.includes(k) && r.wrong[`q${k}`]) r.fixed[`q${k}`] = true; });
+    list.forEach(k => { if (!wrong.includes(k) && r.wrong[`q${k}`]) r.fixed[`q${k}`] = true; });
     mark(L.id);
-    if (score >= 4) { sfx.fanfare(); confetti(); }
-    const n = L.quiz.length;
-    const msg = score === n ? 'Төгс! Бүгдийг зөв хариуллаа 🎉 Аав нь чамаар бахархаж байна!' : score >= 4 ? 'Мундаг! Тестийн од авлаа ★' : 'Залуу минь, бага зэрэг давтаад дахин оролдоорой. Чи чадна!';
-    sec.replaceChildren(el('h2', null, '✅ Шалгах тест'),
-      el('div', { class: 'score', role: 'heading', 'aria-level': 3, tabindex: -1, 'aria-label': `Тестийн дүн. ${n} асуултаас ${score} зөв.` }, el('b', null, `${score}/${n}`)),
-      aav(score >= 4 ? 'yay' : 'again', msg),
-      el('button', { class: 'btn primary', type: 'button', onclick: start }, 'Дахин өгөх'));
+    const good = full ? score >= 4 : score === n, gain = starsOf(L.id) - before;
+    if (good) { sfx.fanfare(); confetti(); }
+    const msg = !full ? (good ? 'Бүх алдаагаа заслаа! Ингэж л сурдаг юм.' : 'Тайлбарыг нь дахиад нэг удаа уншаад оролдоорой. Чи чадна!')
+      : score === n ? 'Төгс! Бүгдэд нь зөв хариуллаа 🎉 Аав нь чамаар бахархаж байна!' : good ? (gain ? 'Мундаг! Тестийн од авлаа ★' : 'Мундаг! Тестийн од чинь хэвээрээ ★') : 'Залуу минь, бага зэрэг давтаад дахин оролдоорой. Чи чадна!';
+    const [go, act] = nextStep(r);
+    fill(sec, el('h2', null, '✅ Шалгах тест'),
+      el('div', { class: 'score', role: 'heading', 'aria-level': 3, tabindex: -1, 'aria-label': `Тестийн дүн. ${n} асуултаас ${score} зөв.${gain > 0 ? ` ${gain} од нэмэгдлээ.` : ''} ${msg.replace(/[★🎉]/gu, '')}` },
+        el('b', null, `${score}/${n}`), gain > 0 ? el('span', { class: 'score-gain' }, `+${gain} ★`) : null),
+      aav(good ? 'yay' : 'again', msg),
+      el('div', { class: 'row quiz-next' },
+        typeof act === 'string' ? el('a', { class: 'btn primary', href: act }, go) : el('button', { class: 'btn primary', type: 'button', onclick: act }, go),
+        go === AGAIN ? null : el('button', { class: 'btn ghost', type: 'button', onclick: () => start() }, 'Дахин өгөх')));
     sec.querySelector('.score').focus();
+  }
+  // Тестийн дараах ганц гол алхам: алдаа → дутуу түвшин → 3D лаб → дараагийн сэдэв
+  const AGAIN = 'Тестээ дахин өгөх';
+  function nextStep(r) {
+    const bad = wrong.slice();
+    if (bad.length) return [bad.length === 1 ? 'Алдсан асуултаа давтъя' : `Алдсан ${bad.length} асуултаа давтъя`, () => start(bad)];
+    if ((r.quiz ?? 0) < 4) return [AGAIN, () => start()];
+    const lv = LEVELS.find(k => (r.lv[k] || 0) < NEED);
+    if (lv) return [`${LV_NAME[lv]} түвшний бодлого`, () => document.getElementById('sec-practice').openLevel(lv)];
+    if (!r.lab && document.querySelector('#sec-lab canvas')) return ['3D лабораторийн даалгавар', () => scrollTo(document.getElementById('sec-lab'))];
+    const me = CATALOG.findIndex(l => l.id === L.id), next = CATALOG.slice(me + 1).find(l => l.ready && l.subject === CATALOG[me].subject);
+    return next ? [`Дараагийн сэдэв: ${next.title}`, `#/${next.id}`] : ['Бүх сэдэв', '#/'];
   }
   intro();
   return sec;

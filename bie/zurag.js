@@ -237,13 +237,27 @@ export function makeAtlas(el, { onProgress, onError, reduced = false } = {}) {
     }
     return o;
   }
-  const waits = {}; let got = 0, total = 1;
-  function load(k) {
-    if (!waits[k]) waits[k] = fetch(`bie/${k}.bin?v=${VER}`).then(r => { if (!r.ok) throw new Error(`${k} ${r.status}`); return r.arrayBuffer(); }).then(b => gunzip(new Uint8Array(b)))
-      .then(u => { const o = build(k, decode(u)); got++; if (onProgress) onProgress(got / total); return o; }).catch(e => { delete waits[k]; throw e; });
-    return waits[k];
+  // ── файл татах: файл бүр хэрэгтэй үедээ нэг л удаа, бүтэлгүйтвэл дараагийн удаад шинээр ──
+  const waits = {}, part = {}; let got = 0, asked = 0, live = 0;   // part: ил татаж буй файлын хэдэн хувь нь ирснийг
+  const tell = () => { if (onProgress) onProgress(asked ? (got + Object.values(part).reduce((a, b) => a + b, 0)) / asked : 1); };
+  async function grab(k) {
+    const c = new AbortController(); let t = 0;
+    const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 25000); };   // 25 секунд нэг ч байт ирэхгүй бол орхино
+    try {
+      alive(); const r = await fetch(`bie/${k}.bin?v=${VER}`, { signal: c.signal }); if (!r.ok) throw new Error(`${k} ${r.status}`);
+      if (!r.body || !r.body.getReader) { clearTimeout(t); return new Uint8Array(await r.arrayBuffer()); }
+      const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; alive(); bits.push(value); n += value.length; if (k in part && all) { part[k] = Math.min(1, n / all); tell(); } }
+      const u = new Uint8Array(n); let o = 0; for (const b of bits) { u.set(b, o); o += b.length; } return u;
+    } finally { clearTimeout(t); }
   }
-  const loadAll = async list => { total = list.length; for (let i = 0; i < list.length; i += 2) await Promise.all(list.slice(i, i + 2).map(k => load(k).catch(() => null))); };
+  function load(k, quiet) {   // quiet: урьдчилж татаж байгаа нь дээрх зурвас дээр харагдахгүй
+    if (waits[k]) return waits[k];
+    if (!quiet) { if (got >= asked) got = asked = 0; asked++; part[k] = 0; tell(); }
+    live++; const end = ok => { live--; if (k in part) { delete part[k]; if (ok) got++; else asked--; tell(); } };
+    return (waits[k] = grab(k).then(gunzip).then(u => { const o = build(k, decode(u)); end(true); return o; }).catch(e => { delete waits[k]; end(false); throw e; }));
+  }
+  const loadAll = async list => { for (let i = 0; i < list.length; i += 2) await Promise.all(list.slice(i, i + 2).map(k => load(k, true).catch(() => null))); };
 
   // ── давхаргуудыг асаах, унтраах: толгойноос хөл хүртэл скан ──
   let sweep = null;
@@ -253,6 +267,7 @@ export function makeAtlas(el, { onProgress, onError, reduced = false } = {}) {
     const want = new Set(keys), ch = []; finish(); mask = only || null; paint();
     for (const o of order) { const on = want.has(o.k); if (on !== o.on) { o.on = on; ch.push(o); } }
     ghostTo = want.has('skin') ? 0 : 1; if (!ch.length) return;
+    if (dpr > 1) probe = { n: 0, t: 0 };   // шинэ давхарга хүнд байж болзошгүй тул хурдыг дахин хэмжинэ
     if (instant || reduced) { ch.forEach(settle); ghostK = ghostTo; return; }
     for (const o of ch) { o.mesh.visible = true; o.mt.uniforms.uDir.value = o.on ? 1 : -1; o.mt.uniforms.uScan.value = 1; o.mt.uniforms.uCut.value = 1.85; }
     sweep = { ch, t: 0 }; scan.visible = true;
@@ -322,8 +337,9 @@ export function makeAtlas(el, { onProgress, onError, reduced = false } = {}) {
   let last = 0, T = 0, probe = { n: 0, t: 0 }, beatCb = null, bn = -1, raf = 0;
   const loop = now => {
     raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; }
+    if (probe && last && now - last > 400) probe.n = 0;   // цонх солиод буцаж ирсэн: энэ завсрыг удаан гэж бүү тооц
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; T += dt; shared.uT.value = T;
-    if (probe && got >= total) {   // удаан төхөөрөмжид нарийвчлалыг бууруулна
+    if (probe && !live && !sweep) {   // удаан төхөөрөмжид нарийвчлалыг бууруулна
       probe.n++; if (probe.n === 10) probe.t = now;
       else if (probe.n > 10 && now - probe.t > 1500) { const fps = (probe.n - 10) * 1000 / (now - probe.t); if (fps < 27 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); renderer.setPixelRatio(dpr); resize(); probe = { n: 0, t: 0 }; } else probe = null; }
     }
@@ -345,15 +361,16 @@ export function makeAtlas(el, { onProgress, onError, reduced = false } = {}) {
   };
   raf = requestAnimationFrame(loop);
 
-  return {
-    THREE, renderer, scene, camera, controls, F, order, load, loadAll, show, select, focus, view, fit, pick, seen, paint,
+  const api = {
+    THREE, renderer, scene, camera, controls, F, order, load, loadAll, hold: 0, show, select, focus, view, fit, pick, seen, paint,
     onTap(f) { tapCb = f; }, tapCenter() { const r = dom.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (tapCb) tapCb(pick(x, y), x, y); }, onTouch(f) { touchCb = f; }, onBeat(f) { beatCb = f; },
     isolate(gs) { iso = gs ? [].concat(gs) : null; paint(); }, get isolated() { return iso; },
     hide(g) { hidden.add(`${g.k}|${g.n}`); paint(); }, unhide() { hidden.clear(); paint(); }, get hiddenCount() { return hidden.size; },
-    get selection() { return sel; }, get busy() { return !!(sweep || fly); }, get dpr() { return dpr; },
+    get selection() { return sel; }, get busy() { return !!(sweep || fly || api.hold); }, get dpr() { return dpr; },
     stats: () => ({ files: order.length, tris: order.reduce((s, o) => s + o.tris, 0), calls: renderer.info.render.calls, drawn: renderer.info.render.triangles }),
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); renderer.dispose(); },
   };
+  return api;
 }
 function backdrop() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), r = g.createRadialGradient(256, 200, 20, 256, 256, 400);

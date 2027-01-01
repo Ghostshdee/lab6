@@ -58,7 +58,51 @@ function burst({ t = 0, dur = 0.2, vol = 0.12, freq = 1200, f2 = 0, q = 1, type 
   s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.03);
 }
 
+// Сонсголын туршилт. Дахин дарахад хоёр дуу давхардахгүй.
+let sample;
+function hush() {
+  if (!sample) return;
+  const { o, g } = sample, t = ctx.currentTime;
+  if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t);
+  else g.gain.cancelScheduledValues(t);
+  g.gain.setTargetAtTime(0, t, 0.003);
+  o.stop(t + 0.02);
+  sample = null;
+}
+function listen(f, pan = 0, kind = -1) {
+  hush();
+  if (!pref.sfx) return 'Дууны эффект унтраалттай байна.';
+  if (!(f >= 80 && f <= 12000)) return 'Энэ дууг утас, компьютерийн чанга яригч гаргаж чадахгүй.';
+  const c = ac();
+  if (!c || f >= c.sampleRate / 2) return 'Энэ төхөөрөмжид дуу гарахгүй байна.';
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = kind === 2 ? 'triangle' : 'sine';
+  o.frequency.setValueAtTime(f, t);
+  if (kind === 1 || kind === 2) {
+    o.frequency.linearRampToValueAtTime(f * (kind === 1 ? 1.6 : 1.15), t + 0.25);
+    o.frequency.linearRampToValueAtTime(f, t + 0.44);
+  }
+  const a = g.gain;
+  a.value = 0;
+  a.setValueAtTime(0, t);
+  a.linearRampToValueAtTime(0.032, t + 0.08);
+  if (kind === 0) a.exponentialRampToValueAtTime(0.001, t + 0.72);
+  else a.setValueAtTime(0.032, t + 0.72);
+  a.linearRampToValueAtTime(0, t + 0.8);
+  o.connect(g);
+  if (kind >= 0 && c.createStereoPanner) {
+    const p = c.createStereoPanner();
+    p.pan.value = pan;
+    g.connect(p); p.connect(sfxBus);
+  } else g.connect(sfxBus);
+  sample = { o, g };
+  o.onended = () => { if (sample?.o === o) sample = null; };
+  o.start(t); o.stop(t + 0.8);
+  return '';
+}
+
 export const sfx = {
+  listen, hush,
   click: () => tone({ f: 1250, f2: 900, type: 'triangle', dur: 0.045, vol: 0.06 }),
   ok: () => { tone({ f: 784, type: 'triangle', dur: 0.16, vol: 0.14 }); tone({ f: 1175, t: 0.09, type: 'triangle', dur: 0.3, vol: 0.13 }); },
   bad: () => tone({ f: 260, f2: 190, type: 'triangle', dur: 0.26, vol: 0.16 }),
@@ -153,7 +197,7 @@ export function setTrack(name) {
   want = name;
   if (pref.music && ctx && ctx.state !== 'closed' && unlocked) play();
 }
-export function setSfx(on) { pref.sfx = on; save(); }
+export function setSfx(on) { pref.sfx = on; if (!on) hush(); save(); }
 export const prefs = () => ({ ...pref });
 
 // Утсан дээр хуудас нуугдахад дууг түр зогсооно.

@@ -285,6 +285,17 @@ function cityCard() {
       el('span', { class: 'at-sub' }, `Өнөөдөр давтах: ${due.length}`),
       el('span', { class: 'at-go' }, 'Хот руу нисэх')));
 }
+// Тоглоомын карт: «Гэр барих» (ger.html, өөрсдийнх), «3D шатар» (shatar.html, шатрын онлайн хуудсыг лаб дотор нээнэ)
+const GAMES = [
+  { href: 'ger.html', img: 'ger/card.webp', icon: '🏕️', name: 'Гэр барих', long: 'Шалнаас гал голомт хүртэл 10 хэсгийг зөв дарааллаар нь тавь. Өвөөтэй хамт, эсвэл хугацаа хэмжиж барь.', short: '10 алхмаар гэрээ босго', go: 'Гэрээ барих', find: /(^| )(гэр(ээ|ийн|т|тэй)?( |$)|монгол гэр|тооно|унь( |$)|туурга|эсгий|голомт)/ },
+  { href: 'shatar.html', img: 'assets/shatar.webp', icon: '♞', name: '3D шатар', long: 'Компьютертэй, хажуугийн хүнтэйгээ, эсвэл найзтайгаа онлайнаар тогло. Мадын бодлоготой.', short: 'Компьютертэй эсвэл найзтайгаа', go: 'Шатар нээх', find: /(^| )(шатар|шатр|хөлөг|мад( |$))/ },
+];
+function gerNote() { try { const d = JSON.parse(localStorage.getItem('lab6-ger-v1')); if (!(d.n > 0)) return ''; const k = Math.max(0, Math.min(3, d.stars | 0)), t = Math.round(d.best || 0); return '★'.repeat(k) + '☆'.repeat(3 - k) + (t ? ` · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : ''); } catch { return ''; } }
+function gameCard(g) {
+  const note = g.href === 'ger.html' ? gerNote() : '';
+  return el('a', { class: 'atlas-card game-card', href: g.href }, el('img', { src: g.img, alt: '', width: '860', height: '458', loading: 'lazy', decoding: 'async' }),
+    el('span', { class: 'at-body' }, el('span', { class: 'at-tag' }, 'Тоглоом'), el('span', { class: 'at-title' }, g.name), el('span', { class: 'at-sub at-long' }, g.long), el('span', { class: 'at-sub at-short' }, g.short), note ? el('span', { class: 'at-sub at-stars' }, note) : null, el('span', { class: 'at-go' }, g.go)));
+}
 const pageSuffix = l => l.page == null ? '' : ' · х. ' + l.page;
 function renderHome() {
   const from = app.classList.contains('has-side');
@@ -319,7 +330,7 @@ function renderHome() {
       el('span', { class: 'at-body' }, el('span', { class: 'at-tag' }, 'Шинэ'), el('span', { class: 'at-title' }, 'Хүний бие 3D'),
         el('span', { class: 'at-sub at-long' }, 'Яс, булчин, судас, мэдрэл, дотор эрхтэн. Дарж нэрийг нь мэдээд, «Хаана байна?» тоглоом тоглоорой.'),
         el('span', { class: 'at-sub at-short' }, 'Яс, булчин, судас, мэдрэл, дотор эрхтэн'), el('span', { class: 'at-go' }, 'Биеийг нээх'))),
-    cityCard()), ...SUBJECTS.map(subjectBlock),
+    cityCard()), el('div', { class: 'game-row' }, ...GAMES.map(gameCard)), ...SUBJECTS.map(subjectBlock),
     el('p', { class: 'foot muted' }, 'Сэдвүүд 6-р ангийн сурах бичгийн гарчгаар. Тайлбар, бодлогыг тусгайлан зохиосон.')));
   const card = from && homeAt && homeAt.card && app.querySelector(`.lesson-card[href="${homeAt.card}"]`);
   if (from) window.scrollTo(0, card ? window.scrollY + card.getBoundingClientRect().top - homeAt.top : homeAt ? homeAt.y : 0);
@@ -352,10 +363,11 @@ function finder(today) {
   const show = v => {
     lastFind = v; const r = findLessons(v);
     const body = bodyFor(v), atlas = body && el('a', { class: 'find-card find-atlas', href: `bie.html#${body}` }, el('span', { class: 'fc-dot', 'aria-hidden': 'true' }, '🫀'), el('span', { class: 'fc-t' }, el('b', null, 'Хүний бие 3D'), el('small', null, '3D атлас · эргүүлж, дарж үзэх')));
+    const game = GAMES.find(g => g.find.test(v.toLowerCase().trim().replace(/\s+/g, ' '))), play = game && el('a', { class: 'find-card find-atlas', href: game.href }, el('span', { class: 'fc-dot', 'aria-hidden': 'true' }, game.icon), el('span', { class: 'fc-t' }, el('b', null, game.name), el('small', null, 'Тоглоом')));
     const q = plain(v), element = elements.find(x => plain(x.n) === q || x.s.toLowerCase() === q);
     const hit = element && el('a', { class: 'find-card theme-himi find-city', href: '#/h-9-1/' + element.z },
       el('span', { class: 'fc-dot' }, element.s), el('span', { class: 'fc-t' }, el('b', null, 'Элементийн хот'), el('small', null, element.n)));
-    fill(out, hit, ...r.filter(l => !hit || l.id !== 'h-9-1').map(go), atlas, v.trim() && !r.length && !atlas && !hit ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
+    fill(out, play, hit, ...r.filter(l => !hit || l.id !== 'h-9-1').map(go), atlas, v.trim() && !r.length && !atlas && !hit && !play ? el('p', { class: 'find-none' }, 'Олдсонгүй. Өөр үг эсвэл номын хуудасны дугаар бичээрэй.') : null);
   };
   const input = el('input', { class: 'find-in', type: 'search', placeholder: 'Хайх: загас, х. 84', 'aria-label': 'Сэдэв хайх', autocomplete: 'off', enterkeyhint: 'search', maxlength: '40' });
   input.value = lastFind; input.addEventListener('input', () => show(input.value));

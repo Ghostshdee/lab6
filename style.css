@@ -158,7 +158,7 @@ p { margin: 0 0 .6em; }
 @media (max-width: 480px) { .today-card { padding-right: 112px; } .today-img { width: 84px; height: 84px; right: 12px; } }
 .today-card:not(:has(.today-img)) { padding-right: 20px; }
 /* «Хүний бие 3D» атласын карт */
-.feature-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+.feature-row, .game-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
 .atlas-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; color: #fff; background: radial-gradient(120% 80% at 70% 20%, #1c2d63, #0c1433 75%); text-decoration: none; box-shadow: 0 14px 34px rgba(12, 20, 51, .32), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
 .atlas-card:hover { transform: translateY(-3px); }
 .atlas-card:active { transform: scale(.99); }
@@ -169,7 +169,10 @@ p { margin: 0 0 .6em; }
 .at-sub { font-weight: 700; color: #d5dcf7; }
 .at-short { display: none; }
 .at-go { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: auto; padding: 0 18px; border-radius: 14px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .4); font-weight: 900; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-@media (max-width: 560px) { .feature-row { gap: 10px; } .at-body { gap: 4px; padding: 0 12px 12px; } .at-tag { top: 86px; left: 12px; font-size: .72rem; } .at-long { display: none; } .at-short { display: block; margin-bottom: 4px; } .at-sub { font-size: .8rem; line-height: 1.3; } .at-go { width: 100%; padding: 0 4px; font-size: .9rem; } }
+@media (max-width: 560px) { .feature-row, .game-row { gap: 10px; } .at-body { gap: 4px; padding: 0 12px 12px; } .at-tag { top: 86px; left: 12px; font-size: .72rem; } .at-long { display: none; } .at-short { display: block; margin-bottom: 4px; } .at-sub { font-size: .8rem; line-height: 1.3; } .at-go { width: 100%; padding: 0 4px; font-size: .9rem; } }
+.game-card { background: radial-gradient(120% 80% at 70% 20%, #6b3a17, #2b160a 75%); }
+.game-card[href="shatar.html"] { background: radial-gradient(120% 80% at 70% 20%, #2b3a5e, #0d1324 75%); }
+.game-card .at-sub { color: #f4e2c8; } .game-card[href="shatar.html"] .at-sub { color: #d5dcf7; } .game-card .at-stars { color: #ffd45c; }
 .find-atlas { --accent: #1f3f9a; }
 .today-go { justify-self: start; margin-top: 6px; background: #fff; color: var(--b); padding: 8px 16px; border-radius: 12px; font-weight: 900; }
 .today-card .stars .off { color: rgba(255, 255, 255, .35); }

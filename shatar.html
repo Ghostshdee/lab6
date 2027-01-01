@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D шатар — Аавын 3D лаб</title>
+<meta name="description" content="3D шатар: компьютертэй, хажуугийн хүнтэйгээ, эсвэл найзтайгаа онлайнаар тоглоорой.">
+<meta name="theme-color" content="#0c1433">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ghostshdee.github.io/lab6/shatar.html">
+<meta property="og:title" content="3D шатар — Аавын 3D лаб">
+<meta property="og:description" content="Компьютертэй, хажуугийн хүнтэйгээ, эсвэл найзтайгаа онлайнаар тоглоорой.">
+<meta property="og:image" content="https://ghostshdee.github.io/lab6/assets/shatar-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://shatar.dokay-city.workers.dev">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&amp;display=swap">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1020; }
+body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; font-family: Nunito, Arial, sans-serif; color: #fff; }
+.top { flex: none; display: flex; align-items: center; gap: 10px; padding: calc(5px + env(safe-area-inset-top)) 10px 5px; background: linear-gradient(90deg, #1b2a61, #0c1433); }
+.top b { flex: 1; min-width: 0; font-weight: 900; font-size: 1.05rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top a { display: inline-grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .34); color: #fff; font-weight: 800; font-size: .95rem; text-decoration: none; }
+.top a:focus-visible { outline: 3px solid #ffd45c; outline-offset: 2px; }
+.box { position: relative; flex: 1; min-height: 0; }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; margin: 0; padding: 24px; text-align: center; font-weight: 800; }
+.wait span { font-size: 3rem; line-height: 1; }
+.wait[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="./" aria-label="Аавын 3D лаб руу буцах">← Лаб</a>
+  <b>3D шатар</b>
+  <a href="https://shatar.dokay-city.workers.dev/" target="_blank" rel="noopener">Тусад нь нээх</a>
+</header>
+<main class="box">
+  <p class="wait" id="wait" role="status"><span aria-hidden="true">♞</span>Шатраа өрж байна…</p>
+  <iframe id="game" src="https://shatar.dokay-city.workers.dev/" title="3D шатар" allow="autoplay; fullscreen; clipboard-write; web-share"></iframe>
+</main>
+<script>
+(() => {
+  const wait = document.getElementById('wait'), game = document.getElementById('game');
+  const slow = setTimeout(() => { wait.lastChild.textContent = 'Удаж байна. Интернэтээ шалгаад хуудсаа дахин ачаалаарай.'; }, 20000);
+  game.addEventListener('load', () => { clearTimeout(slow); wait.hidden = true; game.focus(); });
+})();
+</script>
+</body>
+</html>
